@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 实现模块读回测试：真实 fastexcel 读取 xlsx、表头别名、sheet 选择与表头行数。
@@ -182,6 +183,25 @@ class FastExcelReaderTest {
         // then
         assertEquals(1, rows.size());
         assertEquals("ORD-9", rows.get(0).getOrderNo());
+    }
+
+    @Test
+    @DisplayName("DTO 路径 maxRows 早停且末批不丢")
+    void stopsAtMaxRowsForDto() {
+        // given
+        File file = writeOrders(5, "订单");
+        List<OrderRow> rows = new ArrayList<>();
+
+        // when
+        ParseResult result = FastExcelParsers.xlsx(OrderRow.class)
+            .batchSize(2)
+            .maxRows(3)
+            .read(file, batch -> rows.addAll(batch.rows()));
+
+        // then
+        assertEquals(3, result.totalRows());
+        assertEquals(3, rows.size(), "末批不足一批的行不应丢失");
+        assertTrue(result.truncated());
     }
 
     private static WriteOrderRow orderRow(String orderNo) {

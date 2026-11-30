@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -129,6 +130,145 @@ class ExcelExporterEdgeCaseTest {
 
         // then
         assertTrue(template.closed, "模板流应由导出流程关闭");
+    }
+
+    @Test
+    @DisplayName("skipRows 为负数时拒绝配置")
+    void rejectsNegativeSkipRows() {
+        // given
+        RecordingWriter<String> writer = new RecordingWriter<>();
+        ListSource<String> source = new ListSource<>(List.of("a"));
+
+        // when
+        BanyanException exception = assertThrows(BanyanException.class,
+            () -> ExcelExporterBuilder.of(source, writer, String.class).skipRows(-1).export());
+
+        // then
+        assertEquals("banyan.excel.config-invalid", exception.getErrorCode().messageKey());
+    }
+
+    @Test
+    @DisplayName("skipRows 与模板同时设置时拒绝配置")
+    void rejectsSkipRowsWithTemplate() {
+        // given
+        RecordingWriter<String> writer = new RecordingWriter<>();
+        ListSource<String> source = new ListSource<>(List.of("a"));
+
+        // when
+        BanyanException exception = assertThrows(BanyanException.class,
+            () -> ExcelExporterBuilder.of(source, writer, String.class)
+                .template(new TrackingInputStream())
+                .skipRows(1)
+                .export());
+
+        // then
+        assertEquals("banyan.excel.config-invalid", exception.getErrorCode().messageKey());
+    }
+
+    @Test
+    @DisplayName("CSV 不支持 skipRows")
+    void rejectsSkipRowsForCsv() {
+        // given
+        RecordingWriter<String> writer = new RecordingWriter<>();
+        ListSource<String> source = new ListSource<>(List.of("a"));
+
+        // when
+        BanyanException exception = assertThrows(BanyanException.class,
+            () -> ExcelExporterBuilder.of(source, writer, String.class)
+                .format(ExportFormat.CSV)
+                .skipRows(1)
+                .export());
+
+        // then
+        assertEquals("banyan.excel.config-invalid", exception.getErrorCode().messageKey());
+    }
+
+    @Test
+    @DisplayName("跳过行数达到或超过 sheet 容量时拒绝配置")
+    void rejectsSkipRowsNotLessThanCapacity() {
+        // given
+        RecordingWriter<String> writer = new RecordingWriter<>();
+        ListSource<String> source = new ListSource<>(List.of("a"));
+
+        // when
+        BanyanException exception = assertThrows(BanyanException.class,
+            () -> ExcelExporterBuilder.of(source, writer, String.class)
+                .sheetCapacity(3)
+                .skipRows(3)
+                .export());
+
+        // then
+        assertEquals("banyan.excel.config-invalid", exception.getErrorCode().messageKey());
+    }
+
+    @Test
+    @DisplayName("自动分 sheet 时容量扣除跳过行数并透传 skipRows")
+    void capacityAccountsForSkipRows() {
+        // given
+        List<String> data = IntStream.range(0, 8).mapToObj(String::valueOf).toList();
+        ContextWriter<String> writer = new ContextWriter<>();
+        ListSource<String> source = new ListSource<>(data);
+
+        // when
+        ExcelExportResult result = ExcelExporterBuilder.of(source, writer, String.class)
+            .format(ExportFormat.XLSX)
+            .batchSize(3)
+            .sheetCapacity(5)
+            .skipRows(2)
+            .export();
+
+        // then
+        assertEquals(8, result.totalRecords());
+        assertEquals(2, writer.nextSheetCount, "数据容量 3、共 8 行应切换 2 次");
+        assertEquals(2, writer.openedSkipRows, "skipRows 应透传给写出器");
+        result.deleteFile();
+    }
+
+    @Test
+    @DisplayName("按列号写出不支持模板")
+    void rejectsRawWithTemplate() {
+        // given
+        ContextWriter<Map<String, Object>> writer = new ContextWriter<>();
+        BatchSource<Map<String, Object>> source = (cursor, batchSize) -> List.of();
+
+        // when
+        BanyanException exception = assertThrows(BanyanException.class,
+            () -> ExcelExporterBuilder.raw(source, writer)
+                .template(new TrackingInputStream())
+                .export());
+
+        // then
+        assertEquals("banyan.excel.config-invalid", exception.getErrorCode().messageKey());
+    }
+
+    /**
+     * 记录打开上下文的替身写出器。
+     *
+     * @param <T> 行数据类型
+     */
+    static final class ContextWriter<T> implements ExcelRowWriter<T> {
+
+        int nextSheetCount;
+
+        int openedSkipRows;
+
+        @Override
+        public void open(WriterContext<T> context) {
+            openedSkipRows = context.skipRows();
+        }
+
+        @Override
+        public void write(List<T> rows) {
+        }
+
+        @Override
+        public void nextSheet() {
+            nextSheetCount++;
+        }
+
+        @Override
+        public void close() {
+        }
     }
 
     /**

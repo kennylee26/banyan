@@ -10,6 +10,7 @@
 - **公共契约零依赖**：契约模块主依赖链没有 Spring、POI 或任何 Excel 第三方库，可脱离具体实现单独编译与测试。
 - **默认不限条数且可设防**：导出不设上限时写出全部数据；需要时按条数截断并在结果中标记。解析的 `maxRows` 触顶同样停止并标记 `truncated`。
 - **xlsx 与 CSV 双格式**：导出侧 xlsx 支持模板与按容量自动分 sheet、CSV 为纯文本旁路；解析侧支持 xlsx 流式读取，CSV 视实现模块能力提供。
+- **按列号无表头读写**：不定义表头名也能按 A/B/C 列号读写；读取返回 `Map<String, Object>` 且数值保原始精度，导出可按列号设值、用 `skipRows` 跳过前置行。
 - **纯调用式工具库**：不注册任何 Spring bean、没有自动装配与配置开关，读写由同步调用触发。
 
 适合需要把大量表格数据导出或导入、又不想把业务系统里的异步 / 上传 / 记录 / 存库逻辑搬进库的项目；若只需要一次性读写少量数据、或已经有自己的表格框架，引入前先确认这套批次契约是否划算。
@@ -57,5 +58,6 @@
 | FastExcel 写出实现 | [`banyan-excel-exporter-fastexcel/`](banyan-excel-exporter-fastexcel/) | `FastExcelExporters`、`FastExcelXlsxRowWriter`、`FastExcelCsvRowWriter` |
 | 公共解析契约与流程 | [`banyan-excel-parser/`](banyan-excel-parser/) | `ExcelParser`、`ExcelParserBuilder`、`BatchHandler`、`ReadBatch`、`ParseResult`、`ExcelRowReader` |
 | FastExcel 读取实现 | [`banyan-excel-parser-fastexcel/`](banyan-excel-parser-fastexcel/) | `FastExcelParsers`、`FastExcelRowReader` |
+| 按列号无表头读写 | [`banyan-excel-parser/`](banyan-excel-parser/)、[`banyan-excel-exporter/`](banyan-excel-exporter/) | `ExcelCells`、`FastExcelParsers.rawXlsx`、`FastExcelExporters.rawXlsx` |
 
 本模块是聚合 POM，自身不含 `src`；实现分散在四个子模块中。本模块族没有 `banyan.*` 配置项，也不出现在 `CONFIGURATION.md` 总表中。

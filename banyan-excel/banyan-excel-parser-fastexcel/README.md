@@ -9,6 +9,9 @@
 - **sheet 选择**：支持按名称或索引读取；表头行数可配置。
 - **CSV 读取**：与 xlsx 同一入口，显式指定 `ParseFormat.CSV`，按 UTF-8 解码。
 - **类型转换**：支持常见基本类型、包装类型、`BigDecimal`、`LocalDate`、`LocalDateTime` 与枚举；日期接受 ISO、`yyyy/M/d`、`yyyyMMdd`，日期时间接受 ISO、`yyyy-MM-dd HH:mm:ss`、`yyyy/M/d HH:mm:ss`，布尔接受 `true`/`false`、`1`/`0`、`是`/`否`；其它类型视为不支持。
+- **按列号无表头读取**：`rawXlsx()` / `rawCsv()` 用 `ReadCellData` 取原生值（数字 `BigDecimal`、日期 `LocalDateTime`、字符串与布尔），数字取原始值、不受单元格显示格式影响；空单元格与整行无值的行跳过，不计数。CSV 全为字符串，日期由 `ExcelCells.as` 多格式兜底。
+- **真早停**：`maxRows` 在 DTO 与按列号两条监听器上都在 `hasNext` 处早停，停止前主动 flush，最后不足一批的行不丢；`maxConsecutiveEmptyRows` 仅按列号模式生效。
+- **已知边界**：CSV 物理行号不可靠（空行被丢弃、后续行号重排）；xlsx 的日期化只看单元格格式、不看数值大小（`2.5` 配日期格式也会被当日期）。
 - **compile 直传 FastExcel**：引入实现模块即可用，不需要再单独声明 FastExcel 或 POI。
 
 ## 二、引入
@@ -68,5 +71,7 @@ CSV 与 xlsx 走同一读取入口，公共层的能力（批次、保序、并�
 | FastExcel 读取入口 | [`src/main/java/cn/kennylee/banyan/excel/parser/fastexcel/`](src/main/java/cn/kennylee/banyan/excel/parser/fastexcel/) | `FastExcelRowReader`、`FastExcelParsers` |
 | 表头与字段映射 | [`src/main/java/cn/kennylee/banyan/excel/parser/fastexcel/`](src/main/java/cn/kennylee/banyan/excel/parser/fastexcel/) | `RowMapper` |
 | 类型转换 | [`src/main/java/cn/kennylee/banyan/excel/parser/fastexcel/`](src/main/java/cn/kennylee/banyan/excel/parser/fastexcel/) | `ValueConverters` |
+| 按列号原生值读取 | [`src/main/java/cn/kennylee/banyan/excel/parser/fastexcel/`](src/main/java/cn/kennylee/banyan/excel/parser/fastexcel/) | `CellValues` |
+| 按列号监听与早停 | [`src/main/java/cn/kennylee/banyan/excel/parser/fastexcel/`](src/main/java/cn/kennylee/banyan/excel/parser/fastexcel/) | `FastExcelRowReader.RawRowListener` |
 
 公共契约与参数说明见 `banyan-excel-parser` 模块的 README。

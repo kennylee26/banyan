@@ -138,6 +138,111 @@ class ExcelParserLimitsTest {
         assertEquals(ErrorCode.PARSE_CONFIG_INVALID, exception.getErrorCode());
     }
 
+    @Test
+    @DisplayName("表头行数为 0 表示无表头且合法")
+    void acceptsZeroHeadRowNumber() {
+        // given
+        FakeRowReader<String> reader = new FakeRowReader<>(List.of(List.of("a")));
+
+        // when
+        ParseResult result = ExcelParserBuilder.of(reader, String.class)
+            .headRowNumber(0)
+            .read(new ByteArrayInputStream(new byte[0]), batch -> {
+            });
+
+        // then
+        assertEquals(0, reader.context.headRowNumber());
+        assertEquals(1, result.totalRows());
+    }
+
+    @Test
+    @DisplayName("表头行数为负时拒绝配置")
+    void rejectsNegativeHeadRowNumber() {
+        // given
+        FakeRowReader<String> reader = new FakeRowReader<>(List.of(List.of("a")));
+
+        // when
+        BanyanException exception = assertThrows(BanyanException.class,
+            () -> ExcelParserBuilder.of(reader, String.class)
+                .headRowNumber(-1)
+                .read(new ByteArrayInputStream(new byte[0]), batch -> {
+                }));
+
+        // then
+        assertEquals(ErrorCode.PARSE_CONFIG_INVALID, exception.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("连续空行阈值透传给读取器")
+    void passesMaxConsecutiveEmptyRows() {
+        // given
+        FakeRowReader<String> reader = new FakeRowReader<>(List.of(List.of("a")));
+
+        // when
+        ExcelParserBuilder.of(reader, String.class)
+            .maxConsecutiveEmptyRows(3)
+            .read(new ByteArrayInputStream(new byte[0]), batch -> {
+            });
+
+        // then
+        assertEquals(3, reader.context.maxConsecutiveEmptyRows());
+    }
+
+    @Test
+    @DisplayName("连续空行阈值为 0 或小于 -1 时拒绝配置")
+    void rejectsInvalidMaxConsecutiveEmptyRows() {
+        // given
+        FakeRowReader<String> reader = new FakeRowReader<>(List.of(List.of("a")));
+
+        // when / then
+        assertEquals(ErrorCode.PARSE_CONFIG_INVALID, assertThrows(BanyanException.class,
+            () -> ExcelParserBuilder.of(reader, String.class)
+                .maxConsecutiveEmptyRows(0)
+                .read(new ByteArrayInputStream(new byte[0]), batch -> {
+                })).getErrorCode());
+        assertEquals(ErrorCode.PARSE_CONFIG_INVALID, assertThrows(BanyanException.class,
+            () -> ExcelParserBuilder.of(reader, String.class)
+                .maxConsecutiveEmptyRows(-2)
+                .read(new ByteArrayInputStream(new byte[0]), batch -> {
+                })).getErrorCode());
+    }
+
+    @Test
+    @DisplayName("文件行数不足上限时不算截断")
+    void notTruncatedWhenBelowLimit() {
+        // given
+        FakeRowReader<String> reader = new FakeRowReader<>(List.of(List.of("a", "b")));
+
+        // when
+        ParseResult result = ExcelParserBuilder.of(reader, String.class)
+            .maxRows(50)
+            .read(new ByteArrayInputStream(new byte[0]), batch -> {
+            });
+
+        // then
+        assertEquals(2, result.totalRows());
+        assertFalse(result.truncated());
+    }
+
+    @Test
+    @DisplayName("触顶早停后读取器仍被关闭")
+    void closesReaderAfterTruncation() {
+        // given
+        FakeRowReader<String> reader = new FakeRowReader<>(List.of(
+            List.of("a", "b", "c"), List.of("d", "e")));
+
+        // when
+        ParseResult result = ExcelParserBuilder.of(reader, String.class)
+            .maxRows(2)
+            .read(new ByteArrayInputStream(new byte[0]), batch -> {
+            });
+
+        // then
+        assertEquals(2, result.totalRows());
+        assertTrue(result.truncated());
+        assertTrue(reader.closed, "触顶早停后读取器必须被关闭");
+    }
+
     /**
      * 记录关闭状态的输入流。
      */

@@ -7,6 +7,8 @@ import cn.kennylee.banyan.excel.exporter.ExportFormat;
 import cn.kennylee.banyan.excel.exporter.ExcelExporterBuilder;
 import cn.kennylee.banyan.excel.exporter.ExcelRowWriter;
 
+import java.util.Map;
+
 /**
  * 基于 FastExcel 的导出入口。
  *
@@ -40,6 +42,26 @@ public final class FastExcelExporters {
      */
     public static <T> ExcelExporterBuilder<T> csv(BatchSource<T> batchSource, Class<T> rowType) {
         return create(ExportFormat.CSV, new FastExcelCsvRowWriter<>(), batchSource, rowType);
+    }
+
+    /**
+     * 创建按列号无表头写出 xlsx 的构建器；行数据为 {@code Map<String, Object>}。
+     *
+     * @param batchSource 批次数据源
+     * @return 按列号写出的构建器
+     */
+    public static ExcelExporterBuilder<Map<String, Object>> rawXlsx(BatchSource<Map<String, Object>> batchSource) {
+        return ExcelExporterBuilder.raw(batchSource, new FastExcelXlsxRowWriter<>()).format(ExportFormat.XLSX);
+    }
+
+    /**
+     * 创建按列号无表头写出 CSV 的构建器；行数据为 {@code Map<String, Object>}。
+     *
+     * @param batchSource 批次数据源
+     * @return 按列号写出的构建器
+     */
+    public static ExcelExporterBuilder<Map<String, Object>> rawCsv(BatchSource<Map<String, Object>> batchSource) {
+        return ExcelExporterBuilder.raw(batchSource, new FastExcelCsvRowWriter<>()).format(ExportFormat.CSV);
     }
 
     /**

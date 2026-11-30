@@ -3,6 +3,7 @@ package cn.kennylee.banyan.excel.parser.fastexcel;
 import cn.idev.excel.ExcelReader;
 import cn.idev.excel.FastExcel;
 import cn.idev.excel.context.AnalysisContext;
+import cn.idev.excel.enums.ReadDefaultReturnEnum;
 import cn.idev.excel.metadata.data.ReadCellData;
 import cn.idev.excel.read.builder.ExcelReaderBuilder;
 import cn.idev.excel.read.listener.ReadListener;
@@ -11,6 +12,7 @@ import cn.idev.excel.read.metadata.holder.ReadRowHolder;
 import cn.idev.excel.support.ExcelTypeEnum;
 import cn.kennylee.banyan.commons.error.BanyanException;
 import cn.kennylee.banyan.commons.error.ErrorCode;
+import cn.kennylee.banyan.excel.parser.ExcelCells;
 import cn.kennylee.banyan.excel.parser.ExcelRowReader;
 import cn.kennylee.banyan.excel.parser.ParseFormat;
 import cn.kennylee.banyan.excel.parser.ReaderContext;
@@ -21,6 +23,7 @@ import cn.kennylee.banyan.excel.parser.RowSink;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -41,15 +44,26 @@ public final class FastExcelRowReader<T> implements ExcelRowReader<T> {
 
     private SinkListener<T> listener;
 
+    private RawRowListener<T> rawListener;
+
     @Override
     public void open(ReaderContext<T> context) throws IOException {
-        this.listener = new SinkListener<>(context);
+        // 仅按列号模式且启用连续空行阈值时才需要让空行到达监听器；DTO 路径保持原行为。
+        boolean ignoreEmptyRow = context.ignoreEmptyRow()
+            && (!context.columnMode() || context.maxConsecutiveEmptyRows() < 0);
         ExcelReaderBuilder builder = FastExcel.read(context.source())
             .excelType(toType(context.format()))
             .headRowNumber(context.headRowNumber())
-            .ignoreEmptyRow(context.ignoreEmptyRow())
-            .autoCloseStream(false)
-            .registerReadListener(listener);
+            .ignoreEmptyRow(ignoreEmptyRow)
+            .autoCloseStream(false);
+        if (context.columnMode()) {
+            this.rawListener = new RawRowListener<>(context);
+            builder.readDefaultReturn(ReadDefaultReturnEnum.READ_CELL_DATA);
+            builder.registerReadListener(rawListener);
+        } else {
+            this.listener = new SinkListener<>(context);
+            builder.registerReadListener(listener);
+        }
         if (context.format() == ParseFormat.CSV) {
             builder.charset(StandardCharsets.UTF_8);
         }
@@ -59,7 +73,11 @@ public final class FastExcelRowReader<T> implements ExcelRowReader<T> {
 
     @Override
     public void read(RowSink<T> sink) {
-        listener.bindSink(sink);
+        if (rawListener != null) {
+            rawListener.bindSink(sink);
+        } else {
+            listener.bindSink(sink);
+        }
         reader.read(readSheet);
     }
 
@@ -91,6 +109,8 @@ public final class FastExcelRowReader<T> implements ExcelRowReader<T> {
         private final List<T> buffer = new ArrayList<>();
 
         private int bufferFirstRowIndex;
+
+        private int emittedRows;
 
         private volatile boolean stopped;
 
@@ -128,14 +148,26 @@ public final class FastExcelRowReader<T> implements ExcelRowReader<T> {
                 bufferFirstRowIndex = rowIndex;
             }
             buffer.add(mapped);
+            emittedRows++;
             if (buffer.size() >= context.batchSize()) {
                 flush();
+            }
+            if (context.maxRows() > 0 && emittedRows >= context.maxRows()) {
+                stop();
             }
         }
 
         @Override
         public void doAfterAllAnalysed(AnalysisContext analysisContext) {
             flush();
+        }
+
+        /**
+         * 先推完剩余行再置停止位；早停路径不会触发 doAfterAllAnalysed，必须在此兜底 flush。
+         */
+        private void stop() {
+            flush();
+            stopped = true;
         }
 
         private void flush() {
@@ -168,6 +200,129 @@ public final class FastExcelRowReader<T> implements ExcelRowReader<T> {
                 throw new BanyanException(ErrorCode.PARSE_FAILED, e);
             }
             context.onConvertError().accept(new RowError(rowIndex, e.getMessage(), e));
+        }
+
+        private static int rowIndex(AnalysisContext analysisContext) {
+            ReadRowHolder holder = analysisContext.readRowHolder();
+            return holder == null || holder.getRowIndex() == null ? 0 : holder.getRowIndex() + 1;
+        }
+    }
+
+    /**
+     * 按列号读取的监听器：把单元格转成「大写列名 → 原生值」的行，按批次推送，支持真早停。
+     */
+    private static final class RawRowListener<T> implements ReadListener<Map<Integer, ReadCellData<?>>> {
+
+        private final ReaderContext<T> context;
+
+        private RowSink<T> sink;
+
+        private final List<T> buffer = new ArrayList<>();
+
+        private int bufferFirstRowIndex;
+
+        private int emittedRows;
+
+        private int emptyStreak;
+
+        private volatile boolean stopped;
+
+        RawRowListener(ReaderContext<T> context) {
+            this.context = context;
+        }
+
+        void bindSink(RowSink<T> sink) {
+            this.sink = sink;
+        }
+
+        @Override
+        public void invoke(Map<Integer, ReadCellData<?>> row, AnalysisContext analysisContext) {
+            if (stopped) {
+                return;
+            }
+            Map<String, Object> mapped = toRow(row);
+            if (mapped.isEmpty()) {
+                onEmptyRow();
+                return;
+            }
+            emptyStreak = 0;
+            int rowIndex = rowIndex(analysisContext);
+            if (buffer.isEmpty()) {
+                bufferFirstRowIndex = rowIndex;
+            }
+            buffer.add(castRow(mapped));
+            emittedRows++;
+            if (buffer.size() >= context.batchSize()) {
+                flush();
+            }
+            if (reachedMaxRows()) {
+                stop();
+            }
+        }
+
+        @Override
+        public void doAfterAllAnalysed(AnalysisContext analysisContext) {
+            flush();
+        }
+
+        @Override
+        public boolean hasNext(AnalysisContext analysisContext) {
+            return !stopped;
+        }
+
+        @Override
+        public void onException(Exception exception, AnalysisContext analysisContext) {
+            throw new BanyanException(ErrorCode.PARSE_FAILED, exception);
+        }
+
+        private void onEmptyRow() {
+            int limit = context.maxConsecutiveEmptyRows();
+            if (limit <= 0) {
+                return;
+            }
+            emptyStreak++;
+            if (emptyStreak >= limit) {
+                stop();
+            }
+        }
+
+        private boolean reachedMaxRows() {
+            return context.maxRows() > 0 && emittedRows >= context.maxRows();
+        }
+
+        /**
+         * 先推完剩余行再置停止位；早停路径不会触发 doAfterAllAnalysed，必须在此兜底 flush。
+         */
+        private void stop() {
+            flush();
+            stopped = true;
+        }
+
+        private void flush() {
+            if (buffer.isEmpty()) {
+                return;
+            }
+            List<T> batch = List.copyOf(buffer);
+            buffer.clear();
+            if (!sink.accept(batch, bufferFirstRowIndex)) {
+                stopped = true;
+            }
+        }
+
+        private Map<String, Object> toRow(Map<Integer, ReadCellData<?>> row) {
+            Map<String, Object> mapped = new LinkedHashMap<>();
+            for (Map.Entry<Integer, ReadCellData<?>> entry : row.entrySet()) {
+                Object value = CellValues.toValue(entry.getValue());
+                if (value != null) {
+                    mapped.put(ExcelCells.indexToColumn(entry.getKey()), value);
+                }
+            }
+            return mapped;
+        }
+
+        @SuppressWarnings("unchecked")
+        private T castRow(Map<String, Object> mapped) {
+            return (T) mapped;
         }
 
         private static int rowIndex(AnalysisContext analysisContext) {

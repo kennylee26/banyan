@@ -2,6 +2,7 @@ package cn.kennylee.banyan.excel.exporter.fastexcel;
 
 import cn.idev.excel.FastExcel;
 import cn.idev.excel.write.builder.ExcelWriterBuilder;
+import cn.idev.excel.write.metadata.WriteSheet;
 import cn.kennylee.banyan.excel.exporter.WriterContext;
 
 /**
@@ -21,20 +22,31 @@ public final class FastExcelXlsxRowWriter<T> extends AbstractFastExcelRowWriter<
 
     @Override
     public void open(WriterContext<T> context) {
-        ExcelWriterBuilder builder = FastExcel.write(context.target(), context.rowType());
-        if (context.template() != null) {
-            builder.withTemplate(context.template()).needHead(false);
+        this.columnMode = context.columnMode();
+        this.skipRows = context.skipRows();
+        ExcelWriterBuilder builder;
+        if (context.columnMode()) {
+            builder = FastExcel.write(context.target()).needHead(false);
         } else {
-            builder.needHead(true);
+            builder = FastExcel.write(context.target(), context.rowType());
+            if (context.template() != null) {
+                builder.withTemplate(context.template()).needHead(false);
+            } else {
+                builder.needHead(true);
+            }
         }
         this.writer = builder.build();
         this.sheetNo = FIRST_SHEET;
-        this.writeSheet = FastExcel.writerSheet(FIRST_SHEET).build();
+        this.writeSheet = sheet();
     }
 
     @Override
     public void nextSheet() {
         sheetNo++;
-        this.writeSheet = FastExcel.writerSheet(sheetNo).build();
+        this.writeSheet = sheet();
+    }
+
+    private WriteSheet sheet() {
+        return FastExcel.writerSheet(sheetNo).relativeHeadRowIndex(skipRows).build();
     }
 }

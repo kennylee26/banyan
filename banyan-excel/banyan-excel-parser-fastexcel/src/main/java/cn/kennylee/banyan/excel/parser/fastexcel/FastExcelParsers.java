@@ -3,6 +3,8 @@ package cn.kennylee.banyan.excel.parser.fastexcel;
 import cn.kennylee.banyan.excel.parser.ExcelParserBuilder;
 import cn.kennylee.banyan.excel.parser.ParseFormat;
 
+import java.util.Map;
+
 /**
  * FastExcel 解析入口的静态工厂。
  *
@@ -34,5 +36,23 @@ public final class FastExcelParsers {
      */
     public static <T> ExcelParserBuilder<T> csv(Class<T> rowType) {
         return ExcelParserBuilder.of(new FastExcelRowReader<>(), rowType).format(ParseFormat.CSV);
+    }
+
+    /**
+     * 创建按列号无表头读取 xlsx 的配置；行类型为 {@code Map<String, Object>}。
+     *
+     * @return 按列号读取的配置 Builder
+     */
+    public static ExcelParserBuilder<Map<String, Object>> rawXlsx() {
+        return ExcelParserBuilder.raw(new FastExcelRowReader<>()).format(ParseFormat.XLSX);
+    }
+
+    /**
+     * 创建按列号无表头读取 CSV 的配置；行类型为 {@code Map<String, Object>}，值均为字符串。
+     *
+     * @return 按列号读取的配置 Builder
+     */
+    public static ExcelParserBuilder<Map<String, Object>> rawCsv() {
+        return ExcelParserBuilder.raw(new FastExcelRowReader<>()).format(ParseFormat.CSV);
     }
 }

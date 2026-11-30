@@ -65,7 +65,8 @@ public final class ExcelExporter<T> {
             try (InputStream templateStream = options.template()) {
                 ExcelRowWriter<T> writer = this.rowWriter;
                 try (writer) {
-                    writer.open(new WriterContext<>(file, options.rowType(), templateStream));
+                    writer.open(new WriterContext<>(file, options.rowType(), templateStream,
+                        options.skipRows(), options.columnMode()));
                     Outcome outcome = writeBatches();
                     exported = outcome.exported();
                     truncated = outcome.truncated();
@@ -144,13 +145,14 @@ public final class ExcelExporter<T> {
             rowWriter.write(rows);
             return sheetRows;
         }
+        int dataCapacity = options.sheetCapacity() - options.skipRows();
         int offset = 0;
         while (offset < rows.size()) {
-            if (sheetRows >= options.sheetCapacity()) {
+            if (sheetRows >= dataCapacity) {
                 rowWriter.nextSheet();
                 sheetRows = 0;
             }
-            int chunk = Math.min(options.sheetCapacity() - sheetRows, rows.size() - offset);
+            int chunk = Math.min(dataCapacity - sheetRows, rows.size() - offset);
             rowWriter.write(rows.subList(offset, offset + chunk));
             sheetRows += chunk;
             offset += chunk;

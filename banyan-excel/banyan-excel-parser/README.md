@@ -6,8 +6,9 @@
 
 - **流式分批读取**：按 `batchSize` 把行推给批次处理器，库内不驻留全量数据；便捷方法 `readAll` 全量返回，仅适合小文件。
 - **并发与保序**：`parallelism` 默认 `1`（不创建额外线程），`maxPendingBatches` 限制在途批次数并形成背压；`ordered` 默认 `true`，批次按文件行序串行回调，关闭后可并发处理并用批次行号自行排序。
-- **限制项**：sheet 名或索引、`headRowNumber`、`maxRows`（触顶截断并标记）、`batchSize`、`ignoreEmptyRow`。
+- **限制项**：sheet 名或索引、`headRowNumber`（可为 `0` 表示无表头）、`maxRows`（触顶真早停并标记 `truncated`）、`maxConsecutiveEmptyRows`（连续空行早停，默认关闭，仅按列号模式生效）、`batchSize`、`ignoreEmptyRow`。
 - **表头别名**：`headerAlias(表头文案, 字段名)`，不要求 DTO 带注解；公共层不引用 `@ExcelProperty`。
+- **按列号无表头读取**：`FastExcelParsers.rawXlsx()` / `rawCsv()` 读成 `Map<String, Object>`，key 为大写列名；`ExcelCells.as(row, "A", LocalDate.class)` 从原生值转目标类型，数值取原始值、不受单元格显示格式影响。
 - **错误可控**：批次处理器异常默认终止读取，可配 `onError` 记录后继续；单行转换失败默认快速失败，可配 `onConvertError` 收集并跳过。
 - **纯调用式工具库**：不注册 Spring bean、没有自动装配、没有 `banyan.*` 配置项，读写由同步调用触发。
 
@@ -45,8 +46,9 @@ List<OrderRow> rows = FastExcelParsers.xlsx(OrderRow.class).readAll(file);
 | `batchSize(int)` | `500` | 每个批次的期望行数，由实现模块攒批 |
 | `maxRows(int)` | `-1`（不限） | 触顶后停止读取，结果 `truncated=true`，不抛异常 |
 | `sheet(SheetRef)` | 第一个 sheet | `SheetRef.ofName` / `SheetRef.ofIndex` 二选一，后设覆盖先设 |
-| `headRowNumber(int)` | `1` | 表头行数，必须大于等于 1 |
+| `headRowNumber(int)` | `1` | 表头行数，`0` 表示无表头（首行即数据） |
 | `ignoreEmptyRow(boolean)` | `true` | 是否忽略空行 |
+| `maxConsecutiveEmptyRows(int)` | `-1`（关闭） | 仅按列号模式生效；连续空行达到该行数即早停，开启时该模式会关闭 `ignoreEmptyRow` 以便统计空行 |
 | `headerAlias(String, String)` | 无 | 表头文案到字段名的映射 |
 | `ordered(boolean)` | `true` | 是否按文件行序串行回调 |
 | `parallelism(int)` | `1` | 处理阶段并发度；1 表示串行 |
@@ -91,5 +93,6 @@ List<OrderRow> rows = batches.stream()
 | 批次与行号 | [`src/main/java/cn/kennylee/banyan/excel/parser/`](src/main/java/cn/kennylee/banyan/excel/parser/) | `BatchHandler`、`ReadBatch`、`RowSink` |
 | 限制与结果 | [`src/main/java/cn/kennylee/banyan/excel/parser/`](src/main/java/cn/kennylee/banyan/excel/parser/) | `SheetRef`、`ParseResult`、`RowError`、`ParseFormat` |
 | 读取器 SPI | [`src/main/java/cn/kennylee/banyan/excel/parser/`](src/main/java/cn/kennylee/banyan/excel/parser/) | `ExcelRowReader`、`ReaderContext` |
+| 列号与取值转换 | [`src/main/java/cn/kennylee/banyan/excel/parser/`](src/main/java/cn/kennylee/banyan/excel/parser/) | `ExcelCells` |
 
 本模块是纯调用式工具库，不是 starter；没有 `banyan.*` 配置项，也不出现在 `CONFIGURATION.md` 总表中。真实读取能力见 `banyan-excel-parser-fastexcel`。

@@ -18,10 +18,11 @@ public final class FastExcelCsvRowWriter<T> extends AbstractFastExcelRowWriter<T
 
     @Override
     public void open(WriterContext<T> context) {
-        this.writer = FastExcel.write(context.target(), context.rowType())
-            .excelType(ExcelTypeEnum.CSV)
-            .needHead(true)
-            .build();
+        this.columnMode = context.columnMode();
+        this.skipRows = context.skipRows();
+        this.writer = context.columnMode()
+            ? FastExcel.write(context.target()).excelType(ExcelTypeEnum.CSV).needHead(false).build()
+            : FastExcel.write(context.target(), context.rowType()).excelType(ExcelTypeEnum.CSV).needHead(true).build();
         this.writeSheet = FastExcel.writerSheet(FIRST_SHEET).build();
     }
 

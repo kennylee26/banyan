@@ -4,6 +4,7 @@ import cn.kennylee.banyan.commons.error.BanyanException;
 import cn.kennylee.banyan.commons.error.ErrorCode;
 
 import java.io.InputStream;
+import java.util.Map;
 
 /**
  * 导出构建器，收集导出配置并创建 {@link ExcelExporter}。
@@ -41,6 +42,12 @@ public final class ExcelExporterBuilder<T> {
     /** 空数据是否仍产出文件。 */
     private boolean writeEmptyData = true;
 
+    /** 每个 sheet 前置留空的物理行数。 */
+    private int skipRows;
+
+    /** 是否按列号写出。 */
+    private boolean columnMode;
+
     private ExcelExporterBuilder(BatchSource<T> batchSource, ExcelRowWriter<T> rowWriter, Class<T> rowType) {
         this.batchSource = batchSource;
         this.rowWriter = rowWriter;
@@ -68,6 +75,28 @@ public final class ExcelExporterBuilder<T> {
             throw new BanyanException(ErrorCode.EXPORT_REQUIRED, "rowType");
         }
         return new ExcelExporterBuilder<>(batchSource, rowWriter, rowType);
+    }
+
+    /**
+     * 创建按列号写出的构建器：行数据为 {@code Map<String, Object>}，无需表头类。
+     *
+     * @param batchSource 批次数据源
+     * @param rowWriter   行写入器
+     * @return 按列号写出的构建器
+     * @throws BanyanException 任一参数为空
+     */
+    public static ExcelExporterBuilder<Map<String, Object>> raw(
+        BatchSource<Map<String, Object>> batchSource, ExcelRowWriter<Map<String, Object>> rowWriter) {
+        if (batchSource == null) {
+            throw new BanyanException(ErrorCode.EXPORT_REQUIRED, "batchSource");
+        }
+        if (rowWriter == null) {
+            throw new BanyanException(ErrorCode.EXPORT_REQUIRED, "rowWriter");
+        }
+        ExcelExporterBuilder<Map<String, Object>> builder =
+            new ExcelExporterBuilder<>(batchSource, rowWriter, null);
+        builder.columnMode = true;
+        return builder;
     }
 
     /**
@@ -121,11 +150,25 @@ public final class ExcelExporterBuilder<T> {
     /**
      * 设置单 sheet 容量。
      *
-     * @param sheetCapacity 每个 sheet 最多行数
+     * @param sheetCapacity 每个 sheet 含跳过行的物理行数上限
      * @return 当前构建器
      */
     public ExcelExporterBuilder<T> sheetCapacity(int sheetCapacity) {
         this.sheetCapacity = sheetCapacity;
+        return this;
+    }
+
+    /**
+     * 设置每个 sheet 前置留空的物理行数；数据从第 N+1 行开始写。
+     *
+     * <p>仅 xlsx 生效；不能与模板同时设置，CSV 不支持。DTO 模式下表头也随之下移，
+     * 数据落在第 N+2 行；按列号（raw）模式不写表头，数据落在第 N+1 行。</p>
+     *
+     * @param skipRows 跳过行数，0 表示不留空；必须小于 sheet 容量
+     * @return 当前构建器
+     */
+    public ExcelExporterBuilder<T> skipRows(int skipRows) {
+        this.skipRows = skipRows;
         return this;
     }
 
@@ -156,8 +199,23 @@ public final class ExcelExporterBuilder<T> {
         if (maxExportRecords == 0 || maxExportRecords < ExcelExporter.UNLIMITED) {
             throw new BanyanException(ErrorCode.EXPORT_CONFIG_INVALID, "maxExportRecords=" + maxExportRecords);
         }
+        if (skipRows < 0) {
+            throw new BanyanException(ErrorCode.EXPORT_CONFIG_INVALID, "skipRows=" + skipRows);
+        }
+        if (skipRows >= sheetCapacity) {
+            throw new BanyanException(ErrorCode.EXPORT_CONFIG_INVALID, "skipRows=" + skipRows);
+        }
+        if (skipRows > 0 && template != null) {
+            throw new BanyanException(ErrorCode.EXPORT_CONFIG_INVALID, "skipRowsWithTemplate");
+        }
+        if (skipRows > 0 && !format.supportsMultipleSheets()) {
+            throw new BanyanException(ErrorCode.EXPORT_CONFIG_INVALID, "skipRowsWithCsv");
+        }
+        if (columnMode && template != null) {
+            throw new BanyanException(ErrorCode.EXPORT_CONFIG_INVALID, "rawWithTemplate");
+        }
         ExportOptions<T> options = new ExportOptions<>(format, rowType, template, batchSize,
-            maxExportRecords, sheetCapacity, writeEmptyData);
+            maxExportRecords, sheetCapacity, writeEmptyData, skipRows, columnMode);
         return new ExcelExporter<>(batchSource, rowWriter, options).export();
     }
 }

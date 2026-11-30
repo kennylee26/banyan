@@ -47,6 +47,10 @@ public final class ExcelParserBuilder<T> {
 
     private boolean ignoreEmptyRow = true;
 
+    private int maxConsecutiveEmptyRows = UNLIMITED;
+
+    private boolean columnMode;
+
     private final Map<String, String> headerAliases = new LinkedHashMap<>();
 
     private boolean ordered = true;
@@ -81,6 +85,24 @@ public final class ExcelParserBuilder<T> {
             throw new BanyanException(ErrorCode.PARSE_REQUIRED, "rowType");
         }
         return new ExcelParserBuilder<>(reader, rowType);
+    }
+
+    /**
+     * 创建按列号读取的 Builder：行类型为 {@code Map<String, Object>}，无需表头类，默认无表头。
+     *
+     * @param reader 行读取器实现
+     * @return 按列号读取的 Builder
+     * @throws BanyanException 读取器为空
+     */
+    public static ExcelParserBuilder<Map<String, Object>> raw(
+        ExcelRowReader<Map<String, Object>> reader) {
+        if (reader == null) {
+            throw new BanyanException(ErrorCode.PARSE_REQUIRED, "reader");
+        }
+        ExcelParserBuilder<Map<String, Object>> builder = new ExcelParserBuilder<>(reader, null);
+        builder.columnMode = true;
+        builder.headRowNumber = 0;
+        return builder;
     }
 
     /**
@@ -143,6 +165,17 @@ public final class ExcelParserBuilder<T> {
      */
     public ExcelParserBuilder<T> maxRows(int maxRows) {
         this.maxRows = maxRows;
+        return this;
+    }
+
+    /**
+     * 设置连续空行早停阈值；连续达到该行数的空行后停止读取。
+     *
+     * @param maxConsecutiveEmptyRows 连续空行阈值，{@link #UNLIMITED} 表示关闭
+     * @return 当前 Builder
+     */
+    public ExcelParserBuilder<T> maxConsecutiveEmptyRows(int maxConsecutiveEmptyRows) {
+        this.maxConsecutiveEmptyRows = maxConsecutiveEmptyRows;
         return this;
     }
 
@@ -322,7 +355,7 @@ public final class ExcelParserBuilder<T> {
         int pending = maxPendingBatches == null ? parallelism * 2 : maxPendingBatches;
         ReadOptions<T> options = new ReadOptions<>(rowType, format, sheet, headRowNumber, batchSize,
             maxRows, ignoreEmptyRow, headerAliases, ordered, parallelism, Math.max(1, pending),
-            onError, onConvertError);
+            onError, onConvertError, columnMode, maxConsecutiveEmptyRows);
         return new ExcelParser<>(reader, options);
     }
 
@@ -330,11 +363,14 @@ public final class ExcelParserBuilder<T> {
         if (batchSize <= 0) {
             throw configInvalid("batchSize");
         }
-        if (headRowNumber < 1) {
+        if (headRowNumber < 0) {
             throw configInvalid("headRowNumber");
         }
         if (maxRows == 0 || maxRows < UNLIMITED) {
             throw configInvalid("maxRows");
+        }
+        if (maxConsecutiveEmptyRows == 0 || maxConsecutiveEmptyRows < UNLIMITED) {
+            throw configInvalid("maxConsecutiveEmptyRows");
         }
         if (parallelism <= 0) {
             throw configInvalid("parallelism");

@@ -93,8 +93,9 @@ public final class ExcelParser<T> {
             configured.accept(error);
         };
         return new ReaderContext<>(source, options.rowType(), options.format(), options.sheet(),
-            options.headRowNumber(), options.batchSize(), options.ignoreEmptyRow(),
-            options.headerAliases(), convertError);
+            options.headRowNumber(), options.batchSize(), options.maxRows(), options.ignoreEmptyRow(),
+            options.headerAliases(), convertError, options.columnMode(),
+            options.maxConsecutiveEmptyRows());
     }
 
     private void closeReader() {
