@@ -172,6 +172,20 @@ public final class ExcelCells {
                 throw new BanyanException(ErrorCode.PARSE_FAILED, e);
             }
         }
+        if (type == short.class || type == Short.class) {
+            try {
+                return decimal.shortValueExact();
+            } catch (ArithmeticException e) {
+                throw new BanyanException(ErrorCode.PARSE_FAILED, e);
+            }
+        }
+        if (type == byte.class || type == Byte.class) {
+            try {
+                return decimal.byteValueExact();
+            } catch (ArithmeticException e) {
+                throw new BanyanException(ErrorCode.PARSE_FAILED, e);
+            }
+        }
         if (type == float.class || type == Float.class) {
             return decimal.floatValue();
         }

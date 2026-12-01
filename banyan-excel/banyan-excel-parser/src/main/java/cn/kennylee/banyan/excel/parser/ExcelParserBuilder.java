@@ -363,7 +363,8 @@ public final class ExcelParserBuilder<T> {
         if (batchSize <= 0) {
             throw configInvalid("batchSize");
         }
-        if (headRowNumber < 0) {
+        int minHeadRowNumber = columnMode ? 0 : 1;
+        if (headRowNumber < minHeadRowNumber) {
             throw configInvalid("headRowNumber");
         }
         if (maxRows == 0 || maxRows < UNLIMITED) {

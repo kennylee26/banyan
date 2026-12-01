@@ -20,6 +20,9 @@ import java.util.Map;
  */
 abstract class AbstractFastExcelRowWriter<T> implements ExcelRowWriter<T> {
 
+    /** 最大列索引，对应 xlsx 物理上限第 16384 列（列名 XFD）。 */
+    private static final int MAX_COLUMN_INDEX = 16383;
+
     /** 底层写入器。 */
     protected ExcelWriter writer;
 
@@ -90,6 +93,10 @@ abstract class AbstractFastExcelRowWriter<T> implements ExcelRowWriter<T> {
             }
             index = index * 26 + (c - 'A' + 1);
         }
-        return index - 1;
+        index = index - 1;
+        if (index > MAX_COLUMN_INDEX) {
+            throw new BanyanException(ErrorCode.EXPORT_CONFIG_INVALID, "column:" + column);
+        }
+        return index;
     }
 }
