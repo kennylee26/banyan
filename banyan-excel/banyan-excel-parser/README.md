@@ -39,6 +39,22 @@ List<OrderRow> rows = FastExcelParsers.xlsx(OrderRow.class).readAll(file);
 
 `readAll` 会把全部行驻留内存，只适合小文件；大数据量请用批次处理器。
 
+按列号无表头读取（首行即数据，key 为大写列名）：
+
+```java
+FastExcelParsers.rawXlsx()
+    .maxRows(50)
+    .read(file, batch -> {
+        for (Map<String, Object> row : batch.rows()) {
+            String orderNo = ExcelCells.as(row, "A", String.class);
+            LocalDate date = ExcelCells.as(row, "B", LocalDate.class);
+            BigDecimal amount = ExcelCells.as(row, "C", BigDecimal.class);
+        }
+    });
+```
+
+`as` 从原生值直接转换（xlsx 数值取原始值，不受单元格显示格式影响）；列不存在或值为空返回 `null`，类型不兼容或转换失败抛 `BanyanException`（`PARSE_FAILED`）。CSV 用 `rawCsv()`，值均为字符串、由 `as` 多格式兜底。
+
 ## 三、参数
 
 | 方法 | 默认 | 说明 |

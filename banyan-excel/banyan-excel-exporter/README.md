@@ -65,6 +65,21 @@ ExcelExportResult result = ExcelExporterBuilder
     .export();
 ```
 
+按列号无表头写出（key 为大写列名，不写表头）：
+
+```java
+Map<String, Object> row = new LinkedHashMap<>();
+row.put("A", "ORD-00001");
+row.put("B", "客户A");
+row.put("C", new BigDecimal("100.00"));
+
+ExcelExportResult result = FastExcelExporters.rawXlsx(source)
+    .skipRows(1)          // 每个 sheet 前置留 1 行，数据从第 2 行开始
+    .export();
+```
+
+`skipRows` 仅 xlsx 生效、与模板互斥、CSV 上抛 `EXPORT_CONFIG_INVALID`；见「五、边界与设计取舍」。
+
 ## 五、边界与设计取舍
 
 - **同步导出**：`export()` 是同步调用，异步提交、MDC 透传、导出记录、上传、下载地址都留在使用方，不进入本库。
@@ -82,3 +97,4 @@ ExcelExportResult result = ExcelExporterBuilder
 | 行写入器 SPI 与打开上下文 | [`exporter/`](src/main/java/cn/kennylee/banyan/excel/exporter/) | `ExcelRowWriter`、`WriterContext` |
 | 导出流程、构建器与结果 | [`exporter/`](src/main/java/cn/kennylee/banyan/excel/exporter/) | `ExcelExporter`、`ExcelExporterBuilder`、`ExcelExportResult` |
 | 输出格式 | [`exporter/`](src/main/java/cn/kennylee/banyan/excel/exporter/) | `ExportFormat` |
+| 按列号写出与 skipRows 配置 | [`exporter/`](src/main/java/cn/kennylee/banyan/excel/exporter/) | `ExcelExporterBuilder`、`ExportOptions` |

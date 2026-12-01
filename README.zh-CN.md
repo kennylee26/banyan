@@ -38,10 +38,10 @@
 | `banyan-spring-feign` | Feign 能力：header 转发、请求/响应日志与自动装配 |
 | `banyan-spring-mvc` | Spring MVC 能力：按优先级分级的异常 advice、可替换错误响应与可选 Jackson 增强 |
 | `banyan-excel` | 表格读写模块族父模块 |
-| `banyan-excel-exporter` | 零依赖导出契约：批次数据源、行写入器 SPI、导出流程与结果 |
-| `banyan-excel-exporter-fastexcel` | 基于 FastExcel 的实现：xlsx 模板填充、自动分 sheet 与 CSV 输出 |
-| `banyan-excel-parser` | 零依赖解析契约：推送式分批读取、行读取器 SPI 与结果 |
-| `banyan-excel-parser-fastexcel` | 基于 FastExcel 的实现：xlsx 流式读取、表头别名、sheet 选择与 CSV |
+| `banyan-excel-exporter` | 零依赖导出契约：批次数据源、行写入器 SPI、导出流程与结果、按列号无表头写出与 `skipRows` |
+| `banyan-excel-exporter-fastexcel` | 基于 FastExcel 的实现：xlsx 模板填充、自动分 sheet、CSV 输出与按列号无表头写出 |
+| `banyan-excel-parser` | 零依赖解析契约：推送式分批读取、行读取器 SPI、结果、列号工具与真早停 |
+| `banyan-excel-parser-fastexcel` | 基于 FastExcel 的实现：xlsx 流式读取、表头别名、sheet 选择、CSV 与保原始精度的按列号读取 |
 
 ## 配置参考
 
@@ -96,10 +96,10 @@
 | [`banyan-data-mysql-mybatis/README.md`](banyan-data/banyan-data-mysql-mybatis/README.md) | `BanyanQueryWrapper`、LIKE 转义边界 |
 | [`banyan-mq/README.md`](banyan-mq/README.md) | `@MqConsumer`、生产者/消费者拆分、实例路由、能力差异 |
 | [`banyan-excel/README.md`](banyan-excel/README.md) | 表格读写模块族概览与依赖方向 |
-| [`banyan-excel/banyan-excel-exporter/README.md`](banyan-excel/banyan-excel-exporter/README.md) | 零依赖导出契约：批次数据源、游标、上限与结果 |
-| [`banyan-excel/banyan-excel-exporter-fastexcel/README.md`](banyan-excel/banyan-excel-exporter-fastexcel/README.md) | FastExcel 实现：xlsx 模板、自动分 sheet、CSV |
-| [`banyan-excel/banyan-excel-parser/README.md`](banyan-excel/banyan-excel-parser/README.md) | 零依赖解析契约：推送式分批、行号、上限与结果 |
-| [`banyan-excel/banyan-excel-parser-fastexcel/README.md`](banyan-excel/banyan-excel-parser-fastexcel/README.md) | FastExcel 实现：xlsx 流式读取、表头别名、sheet 选择、CSV |
+| [`banyan-excel/banyan-excel-exporter/README.md`](banyan-excel/banyan-excel-exporter/README.md) | 零依赖导出契约：批次数据源、游标、上限、结果、按列号无表头写出与 `skipRows` |
+| [`banyan-excel/banyan-excel-exporter-fastexcel/README.md`](banyan-excel/banyan-excel-exporter-fastexcel/README.md) | FastExcel 实现：xlsx 模板、自动分 sheet、CSV、按列号无表头写出 |
+| [`banyan-excel/banyan-excel-parser/README.md`](banyan-excel/banyan-excel-parser/README.md) | 零依赖解析契约：推送式分批、行号、上限与结果、`ExcelCells` 与真早停 |
+| [`banyan-excel/banyan-excel-parser-fastexcel/README.md`](banyan-excel/banyan-excel-parser-fastexcel/README.md) | FastExcel 实现：xlsx 流式读取、表头别名、sheet 选择、CSV、按列号无表头读取 |
 
 ## 坐标
 

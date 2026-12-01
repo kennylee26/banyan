@@ -51,6 +51,14 @@ ExcelExportResult csv = FastExcelExporters.csv(new OrderBatchSource(), OrderRow.
 ExcelExporterBuilder<OrderRow> builder = FastExcelExporters.of(ExportFormat.CSV, source, OrderRow.class);
 ```
 
+按列号无表头写出：
+
+```java
+ExcelExportResult raw = FastExcelExporters.rawXlsx(rawSource)
+    .skipRows(1)
+    .export();
+```
+
 ## 五、边界与已知行为
 
 - **CSV 不等于 xlsx**：CSV 无模板、无单元格样式、无 sheet 概念；表头仍由表头类的列定义决定。

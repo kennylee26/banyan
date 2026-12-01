@@ -48,6 +48,18 @@ FastExcelParsers.xlsx(OrderRow.class)
     .read(file, batch -> handle(batch.rows()));
 ```
 
+按列号无表头（首行即数据，数值取原始值）：
+
+```java
+FastExcelParsers.rawXlsx()
+    .maxRows(50)
+    .read(file, batch -> {
+        for (Map<String, Object> row : batch.rows()) {
+            BigDecimal amount = ExcelCells.as(row, "C", BigDecimal.class);
+        }
+    });
+```
+
 ## 四、表头与 sheet
 
 - `headRowNumber` 默认 1；多行表头时用最后一行的文案建立列映射。
