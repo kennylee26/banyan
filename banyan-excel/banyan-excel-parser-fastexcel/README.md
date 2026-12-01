@@ -4,15 +4,14 @@
 
 ## 一、模块能力
 
-- **xlsx 流式读取**：按 `batchSize` 攒批后推给公共层，解析阶段单线程，不驻留全量数据。
-- **表头映射**：优先使用 `headerAlias` 的表头文案 → 字段名；其次匹配字段上的 `@ExcelProperty` 文案或 `@ExcelProperty(index)`；最后按字段名匹配。
-- **sheet 选择**：支持按名称或索引读取；表头行数可配置。
-- **CSV 读取**：与 xlsx 同一入口，显式指定 `ParseFormat.CSV`，按 UTF-8 解码。
-- **类型转换**：支持常见基本类型、包装类型、`BigDecimal`、`LocalDate`、`LocalDateTime` 与枚举；日期接受 ISO、`yyyy/M/d`、`yyyyMMdd`，日期时间接受 ISO、`yyyy-MM-dd HH:mm:ss`、`yyyy/M/d HH:mm:ss`，布尔接受 `true`/`false`、`1`/`0`、`是`/`否`；其它类型视为不支持。
-- **按列号无表头读取**：`rawXlsx()` / `rawCsv()` 用 `ReadCellData` 取原生值（数字 `BigDecimal`、日期 `LocalDateTime`、字符串与布尔），数字取原始值、不受单元格显示格式影响；空单元格与整行无值的行跳过，不计数。CSV 全为字符串，日期由 `ExcelCells.as` 多格式兜底。
+- **流式读取与分批**：按 `batchSize` 攒批推给公共层，解析阶段单线程、不驻留全量数据；支持按名称或索引选 sheet、多行表头、CSV（UTF-8），以及 `headerAlias` / `@ExcelProperty` / 字段名三种表头映射。
+- **类型转换**：DTO 路径把单元格字符串转常见基本类型、包装类型、`BigDecimal`、`LocalDate`、`LocalDateTime` 与枚举；日期接受 ISO、`yyyy/M/d`、`yyyyMMdd`，日期时间接受 ISO、`yyyy-MM-dd HH:mm:ss`、`yyyy/M/d HH:mm:ss`，布尔接受 `true`/`false`、`1`/`0`、`是`/`否`，其它类型视为不支持。
+- **按列号无表头读取**：`rawXlsx()` / `rawCsv()` 用 `ReadCellData` 取原生值（数字 `BigDecimal`、日期 `LocalDateTime`、字符串与布尔），数字取原始值、不受单元格显示格式影响；空单元格与整行无值的行跳过、不计数。CSV 全为字符串，日期由 `ExcelCells.as` 多格式兜底。
 - **真早停**：`maxRows` 在 DTO 与按列号两条监听器上都在 `hasNext` 处早停，停止前主动 flush，最后不足一批的行不丢；`maxConsecutiveEmptyRows` 仅按列号模式生效。
+- **引入即可用**：compile 直传 FastExcel 及其传递依赖，不需要再单独声明 FastExcel 或 POI。
 - **已知边界**：CSV 物理行号不可靠（空行被丢弃、后续行号重排）；xlsx 的日期化只看单元格格式、不看数值大小（`2.5` 配日期格式也会被当日期）。
-- **compile 直传 FastExcel**：引入实现模块即可用，不需要再单独声明 FastExcel 或 POI。
+
+适合需要真实读取 xlsx / CSV、又不想自己适配 Excel 库的项目；只需要零依赖契约、想换用别的读取库，或需要读取公式样式等 FastExcel 未暴露能力的场景，请改用 `banyan-excel-parser` 并自行实现 `ExcelRowReader`。
 
 ## 二、引入
 
