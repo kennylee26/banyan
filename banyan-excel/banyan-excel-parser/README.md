@@ -62,9 +62,9 @@ FastExcelParsers.rawXlsx()
 | `batchSize(int)` | `500` | 每个批次的期望行数，由实现模块攒批 |
 | `maxRows(int)` | `-1`（不限） | 触顶后停止读取，结果 `truncated=true`，不抛异常 |
 | `sheet(SheetRef)` | 第一个 sheet | `SheetRef.ofName` / `SheetRef.ofIndex` 二选一，后设覆盖先设 |
-| `headRowNumber(int)` | `1` | 表头行数，`0` 表示无表头（首行即数据） |
+| `headRowNumber(int)` | `1` | 表头行数；仅按列号（raw）模式可设 `0` 表示无表头，DTO 模式设 0 会抛 `PARSE_CONFIG_INVALID` |
 | `ignoreEmptyRow(boolean)` | `true` | 是否忽略空行 |
-| `maxConsecutiveEmptyRows(int)` | `-1`（关闭） | 仅按列号模式生效；连续空行达到该行数即早停，开启时该模式会关闭 `ignoreEmptyRow` 以便统计空行 |
+| `maxConsecutiveEmptyRows(int)` | `-1`（关闭） | 仅按列号模式生效；连续空行达到该行数即早停，开启时该模式会关闭 `ignoreEmptyRow` 以便统计空行。**有损**：文件中间的空段也会被当末尾截断，空段之后的数据不再读取；CSV 上纯空行（`\n`）被 fastexcel 丢弃、不参与统计，只有逗号占位行（`,,`）计入 |
 | `headerAlias(String, String)` | 无 | 表头文案到字段名的映射 |
 | `ordered(boolean)` | `true` | 是否按文件行序串行回调 |
 | `parallelism(int)` | `1` | 处理阶段并发度；1 表示串行 |
@@ -76,7 +76,7 @@ FastExcelParsers.rawXlsx()
 
 ## 四、结果与失败行
 
-`read` 返回 `ParseResult`：`totalRows`、`batchCount`、`spentTime`、`truncated`、`errors`。`errors` 的元素是 `RowError(rowIndex, message, cause)`，行号是文件物理行号（从 1 开始、计入表头）。
+`read` 返回 `ParseResult`：`totalRows`、`batchCount`、`spentTime`、`truncated`、`errors`。`errors` 的元素是 `RowError(rowIndex, message, cause)`，行号是文件物理行号（从 1 开始、计入表头）。`truncated` 表示「已达到 `maxRows` 上限」而非「确实丢了数据」——文件行数恰好等于上限时也为 `true`。
 
 `ReadBatch` 携带 `firstRowIndex`，因此关闭保序后也能按行号还原顺序：
 
@@ -110,5 +110,7 @@ List<OrderRow> rows = batches.stream()
 | 限制与结果 | [`src/main/java/cn/kennylee/banyan/excel/parser/`](src/main/java/cn/kennylee/banyan/excel/parser/) | `SheetRef`、`ParseResult`、`RowError`、`ParseFormat` |
 | 读取器 SPI | [`src/main/java/cn/kennylee/banyan/excel/parser/`](src/main/java/cn/kennylee/banyan/excel/parser/) | `ExcelRowReader`、`ReaderContext` |
 | 列号与取值转换 | [`src/main/java/cn/kennylee/banyan/excel/parser/`](src/main/java/cn/kennylee/banyan/excel/parser/) | `ExcelCells` |
+
+`ReaderContext` 是 public record，本期新增了 `maxRows`、`columnMode`、`maxConsecutiveEmptyRows` 等分量，直接构造它的自定义 `ExcelRowReader` 实现方需要适配新的构造器；当前版本为 `0.1.0-SNAPSHOT`。
 
 本模块是纯调用式工具库，不是 starter；没有 `banyan.*` 配置项，也不出现在 `CONFIGURATION.md` 总表中。真实读取能力见 `banyan-excel-parser-fastexcel`。

@@ -88,6 +88,8 @@ ExcelExportResult result = FastExcelExporters.rawXlsx(source)
 - **游标分页可选**：默认按「已导出行数」推进；需要 keyset 分页时，实现 `BatchSource.lastIdOf` 让库把上一批末条 ID 带进下一批。
 - **截断语义**：只有显式设置了 `maxExportRecords` 且达到该值才标记 `truncated=true`，默认不限。
 - **`skipRows` 的边界**：仅 xlsx 生效、每个分 sheet 同样跳过；与 `template` 同时设置或在 CSV 上使用都抛 `EXPORT_CONFIG_INVALID`；`sheetCapacity` 表示含跳过行的物理行数上限，数据行最多 `sheetCapacity - skipRows`。
+- **按列号写出的列宽**：每批数据按该批内最大的列下标决定宽度，缺列补空、不串位；跨批时各批各自定宽，因此 `batchSize` 可能改变输出形状（尤其 CSV 的字段数）。需要固定列宽时让每批都带上相同的列名集合。
+- **SPI 兼容性**：`WriterContext` 是 public record，本期新增了 `skipRows` 与 `columnMode` 分量，直接构造它的自定义 `ExcelRowWriter` 实现方需要适配新的构造器；当前版本为 `0.1.0-SNAPSHOT`。
 
 ## 六、能力 → 代码位置
 

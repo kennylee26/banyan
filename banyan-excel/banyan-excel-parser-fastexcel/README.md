@@ -9,7 +9,7 @@
 - **按列号无表头读取**：`rawXlsx()` / `rawCsv()` 用 `ReadCellData` 取原生值（数字 `BigDecimal`、日期 `LocalDateTime`、字符串与布尔），数字取原始值、不受单元格显示格式影响；空单元格与整行无值的行跳过、不计数。CSV 全为字符串，日期由 `ExcelCells.as` 多格式兜底。
 - **真早停**：`maxRows` 在 DTO 与按列号两条监听器上都在 `hasNext` 处早停，停止前主动 flush，最后不足一批的行不丢；`maxConsecutiveEmptyRows` 仅按列号模式生效。
 - **引入即可用**：compile 直传 FastExcel 及其传递依赖，不需要再单独声明 FastExcel 或 POI。
-- **已知边界**：CSV 物理行号不可靠（空行被丢弃、后续行号重排）；xlsx 的日期化只看单元格格式、不看数值大小（`2.5` 配日期格式也会被当日期）。
+- **已知边界**：CSV 物理行号不可靠（纯空行 `\n` 被丢弃、后续行号重排），`maxConsecutiveEmptyRows` 在 CSV 上只统计逗号占位行（`,,`）；xlsx 的日期化只看单元格格式、不看数值大小（`2.5` 配日期格式也会被当日期）。
 
 适合需要真实读取 xlsx / CSV、又不想自己适配 Excel 库的项目；只需要零依赖契约、想换用别的读取库，或需要读取公式样式等 FastExcel 未暴露能力的场景，请改用 `banyan-excel-parser` 并自行实现 `ExcelRowReader`。
 
