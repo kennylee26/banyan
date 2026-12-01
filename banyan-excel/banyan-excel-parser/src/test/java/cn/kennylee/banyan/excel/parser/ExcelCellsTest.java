@@ -106,6 +106,20 @@ class ExcelCellsTest {
     }
 
     @Test
+    @DisplayName("as 从 BigDecimal 转 short 与 byte")
+    void convertsDecimalToShortAndByte() {
+        // given
+        Map<String, Object> shortRow = row("A", new BigDecimal("12"));
+        Map<String, Object> byteRow = row("B", new BigDecimal("7"));
+
+        // when / then
+        assertEquals((short) 12, ExcelCells.as(shortRow, "A", short.class));
+        assertEquals((byte) 7, ExcelCells.as(byteRow, "B", byte.class));
+        assertErrorCode(ErrorCode.PARSE_FAILED,
+            () -> ExcelCells.as(row("A", new BigDecimal("40000")), "A", short.class));
+    }
+
+    @Test
     @DisplayName("as 从字符串转日期与数字，复用多格式兜底")
     void convertsString() {
         // given

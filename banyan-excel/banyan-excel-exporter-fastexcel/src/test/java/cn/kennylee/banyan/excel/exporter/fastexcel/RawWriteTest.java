@@ -1,6 +1,8 @@
 package cn.kennylee.banyan.excel.exporter.fastexcel;
 
 import cn.kennylee.banyan.excel.exporter.BatchSource;
+import cn.kennylee.banyan.commons.error.BanyanException;
+import cn.kennylee.banyan.commons.error.ErrorCode;
 import cn.kennylee.banyan.excel.exporter.ExcelExportResult;
 import cn.kennylee.banyan.excel.exporter.ExportCursor;
 import org.apache.poi.ss.usermodel.Cell;
@@ -25,6 +27,8 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -120,6 +124,21 @@ class RawWriteTest {
         String line = lines.get(0).replace("﻿", "");
         assertEquals(List.of("x1", "1", "z1"), List.of(line.split(",", -1)));
         result.deleteFile();
+    }
+
+    @Test
+    @DisplayName("超出 XFD 的三字母列名抛配置异常而非底层库异常")
+    void rejectsColumnBeyondXfd() {
+        // given
+        Map<String, Object> bad = new LinkedHashMap<>();
+        bad.put("XFE", "value");
+
+        // when
+        BanyanException exception = assertThrows(BanyanException.class,
+            () -> FastExcelExporters.rawXlsx(source(List.of(bad))).export());
+
+        // then
+        assertEquals(ErrorCode.EXPORT_CONFIG_INVALID, exception.getErrorCode());
     }
 
     private static Map<String, Object> row(String a, Integer b, String c) {

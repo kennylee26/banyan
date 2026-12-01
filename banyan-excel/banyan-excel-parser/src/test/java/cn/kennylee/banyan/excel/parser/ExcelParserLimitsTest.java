@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -139,20 +140,37 @@ class ExcelParserLimitsTest {
     }
 
     @Test
-    @DisplayName("表头行数为 0 表示无表头且合法")
+    @DisplayName("按列号模式下表头行数 0 表示无表头且合法")
     void acceptsZeroHeadRowNumber() {
         // given
-        FakeRowReader<String> reader = new FakeRowReader<>(List.of(List.of("a")));
+        FakeRowReader<Map<String, Object>> reader =
+            new FakeRowReader<>(List.of(List.of(Map.of("A", "a"))));
 
         // when
-        ParseResult result = ExcelParserBuilder.of(reader, String.class)
-            .headRowNumber(0)
+        ParseResult result = ExcelParserBuilder.raw(reader)
             .read(new ByteArrayInputStream(new byte[0]), batch -> {
             });
 
         // then
         assertEquals(0, reader.context.headRowNumber());
         assertEquals(1, result.totalRows());
+    }
+
+    @Test
+    @DisplayName("非按列号模式的表头行数 0 仍拒绝配置")
+    void rejectsZeroHeadRowNumberForDto() {
+        // given
+        FakeRowReader<String> reader = new FakeRowReader<>(List.of(List.of("a")));
+
+        // when
+        BanyanException exception = assertThrows(BanyanException.class,
+            () -> ExcelParserBuilder.of(reader, String.class)
+                .headRowNumber(0)
+                .read(new ByteArrayInputStream(new byte[0]), batch -> {
+                }));
+
+        // then
+        assertEquals(ErrorCode.PARSE_CONFIG_INVALID, exception.getErrorCode());
     }
 
     @Test
