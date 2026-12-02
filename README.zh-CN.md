@@ -146,8 +146,10 @@ mvn -pl banyan-data/banyan-data-mysql-mybatis -am clean install -DskipTests
 
 ## 状态
 
-早期阶段，模块目前不含任何代码。
+早期阶段，API 尚未稳定。各模块已实现并以 `0.1.0-SNAPSHOT` 发布快照版本；在首个正式版本之前，公开 API 仍可能调整。
 
 ## License
 
 [MIT](LICENSE)
+
+每个发布的 jar 内也带有 `META-INF/LICENSE`。根 `pom.xml` 在 `process-resources` 阶段把根 `LICENSE` 复制到各模块的输出目录，所有模块（含新增模块）自动继承；**新模块不需要自己复制 `LICENSE`，也不要在子模块 pom 里重复配置该插件**。

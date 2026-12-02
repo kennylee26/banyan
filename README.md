@@ -146,8 +146,10 @@ mvn -pl banyan-data/banyan-data-mysql-mybatis -am clean install -DskipTests
 
 ## Status
 
-Early stage — the modules do not contain any code yet.
+Early stage — the API is not stable yet. Modules are implemented and published as `0.1.0-SNAPSHOT`; version `0.1.0-SNAPSHOT` is a snapshot line, so public APIs may still change before the first release.
 
 ## License
 
 [MIT](LICENSE)
+
+Every published jar also embeds the license at `META-INF/LICENSE`. The root `pom.xml` copies `LICENSE` into each module's output during `process-resources`, so new modules inherit this automatically — do not copy `LICENSE` into a module or repeat the plugin configuration.
