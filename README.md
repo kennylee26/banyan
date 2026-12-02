@@ -150,6 +150,6 @@ Early stage — the API is not stable yet. Modules are implemented and published
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) · `SPDX-License-Identifier: MIT`
 
 Every published jar also embeds the license at `META-INF/LICENSE`. The root `pom.xml` copies `LICENSE` into each module's output during `process-resources`, so new modules inherit this automatically — do not copy `LICENSE` into a module or repeat the plugin configuration.

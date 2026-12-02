@@ -150,6 +150,6 @@ mvn -pl banyan-data/banyan-data-mysql-mybatis -am clean install -DskipTests
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) · `SPDX-License-Identifier: MIT`
 
 每个发布的 jar 内也带有 `META-INF/LICENSE`。根 `pom.xml` 在 `process-resources` 阶段把根 `LICENSE` 复制到各模块的输出目录，所有模块（含新增模块）自动继承；**新模块不需要自己复制 `LICENSE`，也不要在子模块 pom 里重复配置该插件**。
