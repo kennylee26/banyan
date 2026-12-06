@@ -19,6 +19,7 @@
 | `banyan.mq.*` | `banyan-mq` | [`banyan-mq.yml`](banyan-mq/banyan-mq.yml) | 生产者/消费者、Kafka/RocketMQ 后端、逻辑实例路由 |
 | `banyan.spring.feign.*` | `banyan-spring-feign` | [`banyan-spring-feign.yml`](banyan-spring/banyan-spring-feign/banyan-spring-feign.yml) | Feign header 转发、请求/响应日志 |
 | `banyan.spring.mvc.*` | `banyan-spring-mvc` | [`banyan-spring-mvc.yml`](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) | 异常 advice、可替换错误响应、可选 Jackson 增强 |
+| `banyan.remote.*` | `banyan-remote-feign` | [`banyan-remote-feign.yml`](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) | 客户端注册、服务端 controller 生成、服务名解析 |
 
 ## 全量配置项
 
@@ -109,6 +110,15 @@
 | banyan-spring-mvc | `banyan.spring.mvc.jackson.local-date-format` | `yyyy-MM-dd` | LocalDate 输出 + 反序列化首选格式；不能带时间字段 | `MvcProperties` | [yml](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) |
 | banyan-spring-mvc | `banyan.spring.mvc.jackson.local-date-formats` | `[]` | LocalDate 反序列化的额外候选格式，按顺序尝试 | `MvcProperties` | [yml](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) |
 | banyan-spring-mvc | `banyan.spring.mvc.jackson.time-zone` | （空） | 日期时区；空表示沿用应用默认 | `MvcProperties` | [yml](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) |
+| banyan-remote-feign | `banyan.remote.enabled` | `true` | 总开关；false 时不注册本模块任何 bean | `RemoteFeignProperties` / 条件注解 | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.auto-name` | `false` | false 时 name 必填；true 时按包名截取 | `RemoteFeignProperties` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.service-name-depth` | `4` | 截取的包名段数 | `RemoteFeignProperties` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.services.<服务标识>.name` | （空） | 按服务覆盖名称，未配置时回退到服务标识 | `RemoteFeignProperties` + `RemoteClientResolver` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.services.<服务标识>.url` | （空） | 按服务覆盖地址前缀；空表示走注册中心 | `RemoteFeignProperties` + `RemoteClientResolver` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.client.enabled` | `true` | 调用端开关 | `RemoteFeignProperties` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.client.base-packages` | 启动类所在包 | 调用端扫描包，可多个 | `RemoteFeignProperties` + `AutoConfigurationPackages` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.server.enabled` | `false` | 服务端开关 | `RemoteFeignProperties` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.server.base-packages` | 启动类所在包 | 服务端扫描包，可多个，与调用端分开配置 | `RemoteFeignProperties` + `AutoConfigurationPackages` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
 
 ## 仅测试用 / 非本库属性
 

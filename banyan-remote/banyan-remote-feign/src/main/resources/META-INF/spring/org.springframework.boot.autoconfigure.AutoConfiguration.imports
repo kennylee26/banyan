@@ -1,0 +1,3 @@
+cn.kennylee.banyan.remote.feign.autoconfigure.RemoteFeignAutoConfiguration
+cn.kennylee.banyan.remote.feign.autoconfigure.RemoteFeignMissingClassAutoConfiguration
+cn.kennylee.banyan.remote.feign.autoconfigure.RemoteFeignServerMissingClassAutoConfiguration

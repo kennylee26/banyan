@@ -42,6 +42,9 @@ An infrastructure toolkit for Spring Boot.
 | `banyan-excel-exporter-fastexcel` | FastExcel backend: xlsx templates, automatic sheet splitting, CSV output and headerless column-letter write |
 | `banyan-excel-parser` | Zero-dependency parse contracts: push-based batch reading, row reader SPI, result, column-letter utilities and true early stop |
 | `banyan-excel-parser-fastexcel` | FastExcel backend: streaming xlsx reading, header aliases, sheet selection, CSV and headerless column-letter read with raw-value precision |
+| `banyan-remote` | Declarative remote-call family parent module |
+| `banyan-remote-core` | Pure-JDK contracts: `@RemoteClient` annotation, three-state switches, service-name resolution and a creation SPI |
+| `banyan-remote-feign` | Feign backend: automatic client registration and server-side controller generation |
 
 ## Configuration reference
 
@@ -100,6 +103,9 @@ Some modules have their own `README.md` with usage examples and gotchas (Java pa
 | [`banyan-excel/banyan-excel-exporter-fastexcel/README.md`](banyan-excel/banyan-excel-exporter-fastexcel/README.md) | FastExcel backend: xlsx templates, automatic sheet splitting, CSV, headerless column-letter write |
 | [`banyan-excel/banyan-excel-parser/README.md`](banyan-excel/banyan-excel-parser/README.md) | Zero-dependency parse contracts: push-based batches, row cursor, limits, `ExcelCells` and true early stop |
 | [`banyan-excel/banyan-excel-parser-fastexcel/README.md`](banyan-excel/banyan-excel-parser-fastexcel/README.md) | FastExcel backend: streaming xlsx, header aliases, sheet selection, CSV, headerless column-letter read |
+| [`banyan-remote/README.md`](banyan-remote/README.md) | Declarative remote-call family overview and submodule index |
+| [`banyan-remote/banyan-remote-core/README.md`](banyan-remote/banyan-remote-core/README.md) | `@RemoteClient` contract, two name modes, per-service config and creation SPI |
+| [`banyan-remote/banyan-remote-feign/README.md`](banyan-remote/banyan-remote-feign/README.md) | Automatic client registration, server controller generation, configuration and boundaries |
 
 ## Coordinates
 

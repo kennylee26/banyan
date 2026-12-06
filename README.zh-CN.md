@@ -42,6 +42,9 @@
 | `banyan-excel-exporter-fastexcel` | 基于 FastExcel 的实现：xlsx 模板填充、自动分 sheet、CSV 输出与按列号无表头写出 |
 | `banyan-excel-parser` | 零依赖解析契约：推送式分批读取、行读取器 SPI、结果、列号工具与真早停 |
 | `banyan-excel-parser-fastexcel` | 基于 FastExcel 的实现：xlsx 流式读取、表头别名、sheet 选择、CSV 与保原始精度的按列号读取 |
+| `banyan-remote` | 声明式远程调用模块族父模块 |
+| `banyan-remote-core` | 纯 JDK 契约：`@RemoteClient` 注解、三态开关、服务名解析与创建扩展点 |
+| `banyan-remote-feign` | Feign 实现：客户端自动注册、服务端 controller 自动生成 |
 
 ## 配置参考
 
@@ -100,6 +103,9 @@
 | [`banyan-excel/banyan-excel-exporter-fastexcel/README.md`](banyan-excel/banyan-excel-exporter-fastexcel/README.md) | FastExcel 实现：xlsx 模板、自动分 sheet、CSV、按列号无表头写出 |
 | [`banyan-excel/banyan-excel-parser/README.md`](banyan-excel/banyan-excel-parser/README.md) | 零依赖解析契约：推送式分批、行号、上限与结果、`ExcelCells` 与真早停 |
 | [`banyan-excel/banyan-excel-parser-fastexcel/README.md`](banyan-excel/banyan-excel-parser-fastexcel/README.md) | FastExcel 实现：xlsx 流式读取、表头别名、sheet 选择、CSV、按列号无表头读取 |
+| [`banyan-remote/README.md`](banyan-remote/README.md) | 声明式远程调用模块族概览与子模块索引 |
+| [`banyan-remote/banyan-remote-core/README.md`](banyan-remote/banyan-remote-core/README.md) | `@RemoteClient` 契约、服务名两种模式、按服务配置与创建扩展点 |
+| [`banyan-remote/banyan-remote-feign/README.md`](banyan-remote/banyan-remote-feign/README.md) | 客户端自动注册、服务端 controller 生成、配置与行为边界 |
 
 ## 坐标
 

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>cn.kennylee.banyan</groupId>
+        <artifactId>banyan</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>banyan-remote</artifactId>
+    <packaging>pom</packaging>
+
+    <name>banyan-remote</name>
+    <description>声明式远程调用模块族：注解契约与可替换的传输实现</description>
+
+    <modules>
+        <module>banyan-remote-core</module>
+        <module>banyan-remote-feign</module>
+    </modules>
+</project>

@@ -1,0 +1,22 @@
+# banyan-remote-feign 配置参考
+# 本文件是显式配置参考，不参与构建、不打入 jar；所有值均为框架默认值，可直接拷贝后按需修改。
+# 对应 java config：RemoteFeignProperties / RemoteFeignAutoConfiguration
+#   （banyan-remote/banyan-remote-feign/src/main/java/cn/kennylee/banyan/remote/feign/autoconfigure/）
+# 全仓总表见 ../../CONFIGURATION.md
+banyan:
+  remote:
+    enabled: true                          # 总开关，默认 true（@ConditionalOnProperty matchIfMissing=true）
+    auto-name: false                       # false：name 必填，缺失时启动失败；true：按包名截取（字段默认 false）
+    service-name-depth: 4                  # 截取的包名段数，仅 auto-name=true 时生效（字段默认 4）
+    services:                              # 按服务标识覆盖名称与地址，键为截取出的服务标识
+      com-example-order:                   # 服务标识示例：包名前 N 段，点换成短横线
+        name: order-service                # 该服务下所有未填写 name 的接口共用（默认空，回退到服务标识）
+        url: ${ORDER_URL:}                 # 该服务的地址前缀（默认空，走注册中心）
+    client:                                # 调用端
+      enabled: true                        # 调用端开关，默认 true
+      base-packages:                       # 扫描包，可多个；未配置时取启动类所在包
+        - com.example.consumer.api
+    server:                                # 服务端
+      enabled: false                       # 服务端开关，默认 false
+      base-packages:                       # 扫描包，可多个，与调用端分开配置；未配置时取启动类所在包
+        - com.example.provider.api
