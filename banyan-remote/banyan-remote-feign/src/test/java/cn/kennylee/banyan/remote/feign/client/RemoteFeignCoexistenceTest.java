@@ -18,9 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @since 0.1.0
  */
 @SpringBootTest(classes = RemoteFeignCoexistenceTest.App.class,
-        webEnvironment = SpringBootTest.WebEnvironment.NONE,
-        properties = RemoteClientConfig.PREFIX + ".client.base-packages=cn.kennylee."
-                + "banyan.remote.feign.fixture.coexist")
+    webEnvironment = SpringBootTest.WebEnvironment.NONE,
+    properties = RemoteClientConfig.PREFIX + ".client.base-packages=cn.kennylee."
+        + "banyan.remote.feign.fixture.coexist")
 class RemoteFeignCoexistenceTest {
 
     @Autowired

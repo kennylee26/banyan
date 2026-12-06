@@ -18,13 +18,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @since 0.1.0
  */
 @SpringBootTest(classes = RemoteServerNoImplTest.App.class,
-        webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = {
-                RemoteClientConfig.PREFIX + ".client.enabled=false",
-                RemoteClientConfig.PREFIX + ".server.enabled=true",
-                RemoteClientConfig.PREFIX + ".server.base-packages="
-                        + "cn.kennylee.banyan.remote.feign.fixture.noon"
-        })
+    webEnvironment = SpringBootTest.WebEnvironment.MOCK,
+    properties = {
+        RemoteClientConfig.PREFIX + ".client.enabled=false",
+        RemoteClientConfig.PREFIX + ".server.enabled=true",
+        RemoteClientConfig.PREFIX + ".server.base-packages="
+            + "cn.kennylee.banyan.remote.feign.fixture.noon"
+    })
 @AutoConfigureMockMvc
 class RemoteServerNoImplTest {
 

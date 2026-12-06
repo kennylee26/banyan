@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
  * @since 0.1.0
  */
 @RemoteClient(name = "#{'spel' + '-name'}", url = "#{'http://localhost:' + 18080}",
-        contextId = "#{'spel' + '-client'}")
+    contextId = "#{'spel' + '-client'}")
 public interface SpelApi {
 
     /**

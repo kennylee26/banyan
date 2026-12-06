@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @since 0.1.0
  */
 @SpringBootTest(classes = DefaultScanApp.class,
-        webEnvironment = SpringBootTest.WebEnvironment.NONE)
+    webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class RemoteFeignDefaultScanTest {
 
     @Autowired

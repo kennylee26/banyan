@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
  * @since 0.1.0
  */
 @RemoteClient(name = "sample", url = "http://localhost:18080", primary = true,
-        configuration = AttributeFeignConfig.class, fallback = AttributeApiFallback.class)
+    configuration = AttributeFeignConfig.class, fallback = AttributeApiFallback.class)
 public interface AttributeApi {
 
     /**
