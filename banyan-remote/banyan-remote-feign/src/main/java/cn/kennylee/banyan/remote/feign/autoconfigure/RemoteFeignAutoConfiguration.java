@@ -4,6 +4,7 @@ import cn.kennylee.banyan.remote.RemoteClientConfig;
 import cn.kennylee.banyan.remote.RemoteClientFactory;
 import cn.kennylee.banyan.remote.feign.client.FeignRemoteClientFactory;
 import cn.kennylee.banyan.remote.feign.client.RemoteClientRegistrar;
+import cn.kennylee.banyan.remote.feign.client.RemoteConnectionPoolClients;
 import cn.kennylee.banyan.remote.feign.client.RemoteClientRegistry;
 import cn.kennylee.banyan.remote.feign.server.RemoteResponseBodyRegistrar;
 import cn.kennylee.banyan.remote.feign.server.RemoteServerRegistrar;
@@ -53,6 +54,17 @@ public class RemoteFeignAutoConfiguration {
     public RemoteClientFactory remoteClientFactory(ApplicationContext context,
                                                    RemoteClientValueResolver resolver) {
         return new FeignRemoteClientFactory(context, resolver);
+    }
+
+    /**
+     * 按池名缓存连接池客户端，应用关闭时释放。
+     *
+     * @return 连接池客户端缓存
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public RemoteConnectionPoolClients remoteConnectionPoolClients() {
+        return new RemoteConnectionPoolClients();
     }
 
     /**

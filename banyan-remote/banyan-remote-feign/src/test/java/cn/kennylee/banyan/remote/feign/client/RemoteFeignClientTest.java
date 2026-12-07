@@ -14,7 +14,9 @@ import cn.kennylee.banyan.remote.feign.fixture.attributes.AttributeFeignConfig;
 import cn.kennylee.banyan.remote.feign.fixture.autoconfigured.AutoConfiguredApi;
 import cn.kennylee.banyan.remote.feign.fixture.autonamed.AutoNamedApi;
 import cn.kennylee.banyan.remote.feign.fixture.named.NamedApi;
+import cn.kennylee.banyan.remote.feign.fixture.pool.HttpPoolApi;
 import cn.kennylee.banyan.remote.feign.fixture.placeholder.PlaceholderApi;
+import cn.kennylee.banyan.remote.feign.fixture.undefinedpool.UndefinedPoolApi;
 import cn.kennylee.banyan.remote.feign.fixture.serveronly.ServerOnlyApi;
 import cn.kennylee.banyan.remote.feign.fixture.spel.SpelApi;
 import cn.kennylee.banyan.remote.feign.fixture.tristate.ClientForcedApi;
@@ -85,6 +87,40 @@ class RemoteFeignClientTest {
                     .hasStackTraceContaining("does not declare a name")
                     .hasStackTraceContaining("auto-name");
         });
+    }
+
+    /**
+     * 引用了未定义的连接池时启动失败，错误信息列出池名与接口名。
+     */
+    @Test
+    void failsWhenConnectionPoolUndefined() {
+        // when / then
+        runner.withPropertyValues(packages(UndefinedPoolApi.class)).run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(context.getStartupFailure())
+                    .hasStackTraceContaining(UndefinedPoolApi.class.getName())
+                    .hasStackTraceContaining("missing-pool");
+        });
+    }
+
+    /**
+     * 注册日志包含生效的超时与连接池名。
+     */
+    @Test
+    void logsEffectiveTimeoutAndPool() {
+        // given
+        List<ILoggingEvent> events = new java.util.ArrayList<>();
+
+        // when
+        runWithLogs(events, runner.withPropertyValues(packages(HttpPoolApi.class),
+                PREFIX + ".pools.http-pool.type=http-client5",
+                PREFIX + ".pools.okhttp-pool.type=okhttp",
+                PREFIX + ".pools.shared-pool.type=okhttp"));
+
+        // then
+        assertTrue(hasLog(events, "connectTimeout=10000"));
+        assertTrue(hasLog(events, "readTimeout=60000"));
+        assertTrue(hasLog(events, "connectionPool=http-pool"));
     }
 
     /**

@@ -100,4 +100,41 @@ public @interface RemoteClient {
      * @return 是否首选，默认 false
      */
     boolean primary() default false;
+
+    /**
+     * 连接超时，单位毫秒。
+     *
+     * <p>{@code -1} 表示未设置，按全局配置与 Feign 默认值取值；其余非正数在启动时被拒绝。</p>
+     *
+     * @return 连接超时，默认 -1
+     */
+    int connectTimeout() default -1;
+
+    /**
+     * 读取超时，单位毫秒。
+     *
+     * <p>{@code -1} 表示未设置，按全局配置与 Feign 默认值取值；其余非正数在启动时被拒绝。</p>
+     *
+     * @return 读取超时，默认 -1
+     */
+    int readTimeout() default -1;
+
+    /**
+     * 连接池的名字，对应配置中的 {@code pools.<名字>}。
+     *
+     * <p>为空表示使用全局默认的连接池。</p>
+     *
+     * @return 连接池名，默认空
+     */
+    String connectionPool() default "";
+
+    /**
+     * 是否使用连接池的三态开关。
+     *
+     * <p>未填写时跟随全局默认；填 {@code false} 时该接口不使用连接池，此时不能同时填写
+     * {@link #connectionPool()}。</p>
+     *
+     * @return 三态开关，默认跟随 yaml
+     */
+    TriState connectionPoolEnabled() default TriState.FOLLOW;
 }

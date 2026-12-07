@@ -11,6 +11,7 @@ import org.springframework.core.env.Environment;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 远程客户端配置。
@@ -56,6 +57,26 @@ public class RemoteFeignProperties {
     private Endpoint server = new Endpoint(false);
 
     /**
+     * 连接超时，毫秒。默认值与 Feign 的默认值相同。
+     */
+    private int connectTimeout = 10000;
+
+    /**
+     * 读取超时，毫秒。默认值与 Feign 的默认值相同。
+     */
+    private int readTimeout = 60000;
+
+    /**
+     * 全局默认的连接池实现：{@code none}、{@code http-client5} 或 {@code okhttp}。
+     */
+    private String connectionPool = "none";
+
+    /**
+     * 按名字定义的连接池。
+     */
+    private Map<String, Pool> pools = new LinkedHashMap<>();
+
+    /**
      * 从环境中读取配置。
      *
      * @param environment 环境
@@ -98,6 +119,64 @@ public class RemoteFeignProperties {
          * 地址前缀。
          */
         private String url;
+    }
+
+    /**
+     * 单个连接池的配置。
+     *
+     * <p>所有属性未填写时为 {@code null}，便于判断「有没有填写」。未填写时使用各自的默认值。</p>
+     *
+     * @author kennylee
+     * @since 0.1.0
+     */
+    @Getter
+    @Setter
+    public static class Pool {
+
+        /**
+         * 实现类型：{@code http-client5} 或 {@code okhttp}，未填写时跟随全局默认。
+         */
+        private String type;
+
+        /**
+         * 连接池的最大连接数。
+         */
+        private Integer maxConnections;
+
+        /**
+         * 每个路由的最大连接数，仅 HttpClient 5 支持。
+         */
+        private Integer maxConnectionsPerRoute;
+
+        /**
+         * 连接的最长存活时间，未填写时使用默认值 900。
+         */
+        private Long timeToLive;
+
+        /**
+         * 连接存活时间的单位，未填写时使用默认值秒。
+         */
+        private TimeUnit timeToLiveUnit;
+
+        /**
+         * 等待空闲连接的最长时间，仅 HttpClient 5 支持。
+         */
+        private Integer connectionRequestTimeout;
+
+        /**
+         * 等待空闲连接时间的单位，仅 HttpClient 5 支持。
+         */
+        private TimeUnit connectionRequestTimeoutUnit;
+
+        /**
+         * 空闲连接的取用顺序，仅 HttpClient 5 支持。
+         */
+        private String poolReusePolicy;
+
+        /**
+         * 连接池的并发策略，仅 HttpClient 5 支持。
+         */
+        private String poolConcurrencyPolicy;
     }
 
     /**

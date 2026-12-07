@@ -70,6 +70,8 @@
         <dubbo.version>3.2.13</dubbo.version>
         <feign.version>13.5</feign.version>
         <spring-cloud-openfeign.version>4.2.0</spring-cloud-openfeign.version>
+        <!-- 与 Spring Cloud OpenFeign 4.2.0 编译所用的版本一致；Spring Boot 不管理 OkHttp -->
+        <okhttp.version>4.12.0</okhttp.version>
         <rocketmq-spring.version>2.2.3</rocketmq-spring.version>
         <fastexcel.version>1.3.0</fastexcel.version>
 

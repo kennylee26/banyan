@@ -4,12 +4,15 @@ import cn.kennylee.banyan.remote.RemoteClient;
 import cn.kennylee.banyan.remote.RemoteClientDefinition;
 import cn.kennylee.banyan.remote.RemoteClientFactory;
 import cn.kennylee.banyan.remote.feign.autoconfigure.RemoteClientValueResolver;
-import org.springframework.cloud.openfeign.FeignClientFactoryBean;
+import cn.kennylee.banyan.remote.feign.autoconfigure.RemoteFeignProperties;
+import feign.Request;
+import org.springframework.cloud.openfeign.FeignClientProperties;
 import org.springframework.context.ApplicationContext;
 import org.springframework.util.StringUtils;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 用 OpenFeign 创建客户端实例。
@@ -38,7 +41,7 @@ public class FeignRemoteClientFactory implements RemoteClientFactory {
     public Object create(RemoteClientDefinition definition) {
         String name = resolver.resolve(definition.name());
         validateName(name);
-        FeignClientFactoryBean factoryBean = new FeignClientFactoryBean();
+        RemoteFeignClientFactoryBean factoryBean = new RemoteFeignClientFactoryBean(effectiveOptions(definition, name));
         factoryBean.setType(definition.clientType());
         factoryBean.setName(name);
         factoryBean.setContextId(orEmpty(resolver.resolve(definition.contextId())));
@@ -51,12 +54,31 @@ public class FeignRemoteClientFactory implements RemoteClientFactory {
     }
 
     /**
+     * 计算实际生效的超时。
+     *
+     * @param definition 客户端描述
+     * @param name 解析后的服务名
+     * @return Feign 的选项
+     */
+    private Request.Options effectiveOptions(RemoteClientDefinition definition, String name) {
+        FeignClientProperties properties = context.getBeanProvider(FeignClientProperties.class).getIfAvailable();
+        RemoteFeignProperties remote = context.getBeanProvider(RemoteFeignProperties.class).getIfAvailable();
+        RemoteFeignProperties defaults = new RemoteFeignProperties();
+        int globalConnect = remote == null ? defaults.getConnectTimeout() : remote.getConnectTimeout();
+        int globalRead = remote == null ? defaults.getReadTimeout() : remote.getReadTimeout();
+        RemoteTimeoutResolver.Timeouts timeouts = RemoteTimeoutResolver.resolve(
+                definition.withName(name), properties, globalConnect, globalRead);
+        return new Request.Options(timeouts.connectTimeout(), TimeUnit.MILLISECONDS,
+                timeouts.readTimeout(), TimeUnit.MILLISECONDS, true);
+    }
+
+    /**
      * 把 Feign 专属属性透传给工厂。
      *
      * @param definition 客户端描述
      * @param factoryBean Feign 工厂
      */
-    private void applyFeignAttributes(RemoteClientDefinition definition, FeignClientFactoryBean factoryBean) {
+    private void applyFeignAttributes(RemoteClientDefinition definition, RemoteFeignClientFactoryBean factoryBean) {
         RemoteClient annotation = definition.clientType().getAnnotation(RemoteClient.class);
         if (annotation == null) {
             return;

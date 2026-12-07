@@ -4,7 +4,7 @@
 
 ## 一、模块能力
 
-- **`@RemoteClient` 注解**：声明一个远程调用接口，带 `name`、`url`、`contextId`、`path`、`client`、`server` 六个通用属性，以及 `configuration`、`fallback`、`fallbackFactory`、`primary` 四个 Feign 专属属性。
+- **`@RemoteClient` 注解**：声明一个远程调用接口，带 `name`、`url`、`contextId`、`path`、`client`、`server` 六个通用属性，`connectTimeout`、`readTimeout`、`connectionPool`、`connectionPoolEnabled` 四个超时与连接池属性，以及 `configuration`、`fallback`、`fallbackFactory`、`primary` 四个 Feign 专属属性。
 - **默认值规则**：`contextId` 默认取接口全限定名把点换成短横线；`url` 默认空，走注册中心。
 - **服务名两种模式**：`name` 必填，或按接口所在包的前若干段截取；解析结果带来源标记，供日志使用。
 - **按服务覆盖**：同一服务下的接口共用一个服务标识，可统一配置名称与地址。
@@ -36,6 +36,17 @@ public interface OrderQueryApi {
 
 方法上的 HTTP 映射与参数绑定沿用 Spring MVC 注解，本模块不定义另一套注解。使用方的 api 模块需要自行引入 `spring-web`。
 
+### 3.1 超时与连接池
+
+| 属性 | 默认 | 说明 |
+|---|---|---|
+| `connectTimeout` | `-1` | 连接超时，毫秒；`-1` 表示未设置，按配置取值 |
+| `readTimeout` | `-1` | 读取超时，毫秒；`-1` 表示未设置，按配置取值 |
+| `connectionPool` | 空 | 连接池名，对应配置中的 `pools.<名字>`；空表示全局默认 |
+| `connectionPoolEnabled` | 跟随 yaml | 是否使用连接池；填 `false` 时不能同时填写 `connectionPool` |
+
+超时的优先级为：注解属性、传输实现的按客户端配置、全局配置。连接超时与读取超时各自独立取值。
+
 ## 四、服务名解析
 
 | 属性 | 未填写时 |
@@ -63,6 +74,7 @@ public interface OrderQueryApi {
 |---|---|---|
 | 注解与三态开关 | [`remote/`](src/main/java/cn/kennylee/banyan/remote/) | `RemoteClient`、`TriState` |
 | 属性解析 | [`RemoteClientResolver.java`](src/main/java/cn/kennylee/banyan/remote/RemoteClientResolver.java) | `RemoteClientResolver`、`RemoteClientDefinition`、`NameSource` |
+| 超时与连接池属性 | [`RemoteClient.java`](src/main/java/cn/kennylee/banyan/remote/RemoteClient.java) | `connectTimeout`、`readTimeout`、`connectionPool`、`connectionPoolEnabled` |
 | 服务标识截取 | [`ServiceKey.java`](src/main/java/cn/kennylee/banyan/remote/ServiceKey.java) | `ServiceKey` |
 | 创建扩展点 | [`RemoteClientFactory.java`](src/main/java/cn/kennylee/banyan/remote/RemoteClientFactory.java) | `RemoteClientFactory` |
 | 配置前缀常量 | [`RemoteClientConfig.java`](src/main/java/cn/kennylee/banyan/remote/RemoteClientConfig.java) | `RemoteClientConfig` |

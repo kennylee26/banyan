@@ -75,7 +75,9 @@ public final class RemoteClientResolver {
             url = "${" + RemoteClientConfig.PREFIX + ".services." + serviceKey + ".url:}";
         }
 
-        return new RemoteClientDefinition(clientType, name, contextId, url, annotation.path(), nameSource);
+        return new RemoteClientDefinition(clientType, name, contextId, url, annotation.path(),
+                annotation.connectTimeout(), annotation.readTimeout(), annotation.connectionPool(),
+                annotation.connectionPoolEnabled(), nameSource);
     }
 
     private static boolean hasConfiguredName(RemoteNameSettings settings, String serviceKey) {

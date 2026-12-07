@@ -168,6 +168,38 @@ class RemoteClientResolverTest {
     }
 
     /**
+     * 注解上的超时与连接池属性原样写入描述，解析阶段不校验。
+     */
+    @Test
+    void copiesTimeoutAndPoolAttributesToDefinition() {
+        // when
+        RemoteClientDefinition definition = RemoteClientResolver.resolve(TimeoutClient.class,
+                TimeoutClient.class.getAnnotation(RemoteClient.class), AUTO_NAMING);
+
+        // then
+        assertEquals(3000, definition.connectTimeout());
+        assertEquals(5000, definition.readTimeout());
+        assertEquals("order-pool", definition.connectionPool());
+        assertEquals(TriState.DISABLED, definition.connectionPoolEnabled());
+    }
+
+    /**
+     * 未填写时保持注解默认值，不做任何补齐。
+     */
+    @Test
+    void keepsDefaultTimeoutAndPoolValues() {
+        // when
+        RemoteClientDefinition definition = RemoteClientResolver.resolve(NamedClient.class,
+                NamedClient.class.getAnnotation(RemoteClient.class), AUTO_NAMING);
+
+        // then
+        assertEquals(-1, definition.connectTimeout());
+        assertEquals(-1, definition.readTimeout());
+        assertEquals("", definition.connectionPool());
+        assertEquals(TriState.FOLLOW, definition.connectionPoolEnabled());
+    }
+
+    /**
      * 显式填写的 name。
      *
      * @author kennylee
@@ -175,6 +207,17 @@ class RemoteClientResolverTest {
      */
     @RemoteClient(name = "sample-service")
     interface NamedClient {
+    }
+
+    /**
+     * 显式填写超时与连接池属性的客户端。
+     *
+     * @author kennylee
+     * @since 0.1.0
+     */
+    @RemoteClient(name = "sample-service", connectTimeout = 3000, readTimeout = 5000,
+            connectionPool = "order-pool", connectionPoolEnabled = TriState.DISABLED)
+    interface TimeoutClient {
     }
 
     /**

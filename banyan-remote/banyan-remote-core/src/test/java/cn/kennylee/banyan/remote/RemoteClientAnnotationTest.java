@@ -34,6 +34,26 @@ class RemoteClientAnnotationTest {
         assertEquals("", annotation.path());
         assertEquals(TriState.FOLLOW, annotation.client());
         assertEquals(TriState.FOLLOW, annotation.server());
+        assertEquals(-1, annotation.connectTimeout());
+        assertEquals(-1, annotation.readTimeout());
+        assertEquals("", annotation.connectionPool());
+        assertEquals(TriState.FOLLOW, annotation.connectionPoolEnabled());
+    }
+
+    /**
+     * 超时与连接池属性显式填写时按填写值读取。
+     */
+    @Test
+    void keepsExplicitTimeoutAndPoolValues() {
+        // given
+        RemoteClient annotation = ExplicitClient.class.getAnnotation(RemoteClient.class);
+        assertNotNull(annotation);
+
+        // then
+        assertEquals(3000, annotation.connectTimeout());
+        assertEquals(5000, annotation.readTimeout());
+        assertEquals("order-pool", annotation.connectionPool());
+        assertEquals(TriState.ENABLED, annotation.connectionPoolEnabled());
     }
 
     /**
@@ -70,5 +90,16 @@ class RemoteClientAnnotationTest {
      */
     @RemoteClient
     interface DefaultClient {
+    }
+
+    /**
+     * 显式填写超时与连接池属性的客户端。
+     *
+     * @author kennylee
+     * @since 0.1.0
+     */
+    @RemoteClient(connectTimeout = 3000, readTimeout = 5000, connectionPool = "order-pool",
+            connectionPoolEnabled = TriState.ENABLED)
+    interface ExplicitClient {
     }
 }

@@ -12,6 +12,20 @@ banyan:
       com-example-order:                   # 服务标识示例：包名前 N 段，点换成短横线
         name: order-service                # 该服务下所有未填写 name 的接口共用（默认空，回退到服务标识）
         url: ${ORDER_URL:}                 # 该服务的地址前缀（默认空，走注册中心）
+    connect-timeout: 10000                 # 连接超时，毫秒，默认 10000（与 Feign 默认值相同）
+    read-timeout: 60000                    # 读取超时，毫秒，默认 60000（与 Feign 默认值相同）
+    connection-pool: none                  # 全局默认连接池：none / http-client5 / okhttp，默认 none
+    pools:                                 # 按名字定义连接池，注解的 connectionPool 引用这里的名字
+      order-pool:
+        type: http-client5                 # 实现类型：http-client5 / okhttp，未填写时跟随全局默认
+        max-connections: 200               # 最大连接数；OkHttp 上表示最大空闲连接数（默认 200）
+        max-connections-per-route: 50      # 每个路由的最大连接数，仅 HttpClient 5（默认 50）
+        time-to-live: 900                  # 连接存活时间，默认 900
+        time-to-live-unit: seconds         # 连接存活时间的单位，默认 seconds
+        connection-request-timeout: 3      # 等待空闲连接的最长时间，仅 HttpClient 5（默认 3）
+        connection-request-timeout-unit: minutes  # 等待时间的单位，仅 HttpClient 5（默认 minutes）
+        pool-reuse-policy: fifo            # 空闲连接取用顺序，仅 HttpClient 5：fifo / lifo（默认 fifo）
+        pool-concurrency-policy: strict    # 连接池并发策略，仅 HttpClient 5：strict / lax（默认 strict）
     client:                                # 调用端
       enabled: true                        # 调用端开关，默认 true
       base-packages:                       # 扫描包，可多个；未配置时取启动类所在包

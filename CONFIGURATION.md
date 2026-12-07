@@ -119,6 +119,10 @@
 | banyan-remote-feign | `banyan.remote.client.base-packages` | 启动类所在包 | 调用端扫描包，可多个 | `RemoteFeignProperties` + `AutoConfigurationPackages` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
 | banyan-remote-feign | `banyan.remote.server.enabled` | `false` | 服务端开关 | `RemoteFeignProperties` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
 | banyan-remote-feign | `banyan.remote.server.base-packages` | 启动类所在包 | 服务端扫描包，可多个，与调用端分开配置 | `RemoteFeignProperties` + `AutoConfigurationPackages` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.connect-timeout` | `10000` | 连接超时，毫秒；注解的 `connectTimeout` 优先 | `RemoteFeignProperties` + `RemoteTimeoutResolver` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.read-timeout` | `60000` | 读取超时，毫秒；注解的 `readTimeout` 优先 | `RemoteFeignProperties` + `RemoteTimeoutResolver` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.connection-pool` | `none` | 全局默认连接池：`none` / `http-client5` / `okhttp` | `RemoteFeignProperties` + `RemoteConnectionPoolResolver` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-remote-feign | `banyan.remote.pools.<池名>` | （空） | 按名字定义连接池；子键 `type`、`max-connections`、`max-connections-per-route`、`time-to-live`、`time-to-live-unit`、`connection-request-timeout`、`connection-request-timeout-unit`、`pool-reuse-policy`、`pool-concurrency-policy`，默认值见 yml | `RemoteFeignProperties.Pool` + `RemoteConnectionPoolResolver` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
 
 ## 仅测试用 / 非本库属性
 
