@@ -55,10 +55,13 @@ class JdkHttpClientTransportTest {
     /** 按待发请求发出请求并填充状态码、响应头、响应体字节。 */
     @Test
     void sendsRequestAndFillsResponse() {
+        // given
         server.respond("/orders", 200, Map.of("Content-Type", "application/json"), "{\"code\":\"0\"}");
 
+        // when
         RawResponse response = transport.send(get("/orders"));
 
+        // then
         assertEquals(200, response.getStatus());
         assertEquals("{\"code\":\"0\"}", new String(response.getBody(), StandardCharsets.UTF_8));
         assertEquals("application/json", response.firstHeader("Content-Type"));
@@ -68,8 +71,10 @@ class JdkHttpClientTransportTest {
     /** 请求方法与请求体到达服务端。 */
     @Test
     void methodAndBodyReachServer() {
+        // given
         server.echo("/echo");
 
+        // when
         RawResponse response = transport.send(RawRequest.builder()
                 .method("POST")
                 .uri(URI.create(server.url("/echo")))
@@ -77,6 +82,7 @@ class JdkHttpClientTransportTest {
                 .body("{\"k\":\"v\"}".getBytes(StandardCharsets.UTF_8))
                 .build());
 
+        // then
         String body = new String(response.getBody(), StandardCharsets.UTF_8);
         assertEquals(1, server.requestCount());
         assertEquals("POST", server.received(0).method());
@@ -87,27 +93,33 @@ class JdkHttpClientTransportTest {
     /** 多值请求头到达服务端。 */
     @Test
     void multiValuedHeadersReachServer() {
+        // given
         server.echo("/echo");
 
+        // when
         transport.send(RawRequest.builder()
                 .method("GET")
                 .uri(URI.create(server.url("/echo")))
                 .headers(Map.of("X-Tag", List.of("a", "b")))
                 .build());
 
+        // then
         assertEquals("a", server.received(0).firstHeader("X-Tag"));
     }
 
     /** 查询串到达服务端。 */
     @Test
     void queryStringReachesServer() {
+        // given
         server.echo("/echo");
 
+        // when
         transport.send(RawRequest.builder()
                 .method("GET")
                 .uri(URI.create(server.url("/echo?name=%E4%B8%AD%E6%96%87&page=1")))
                 .build());
 
+        // then
         // 待发请求的查询串已编码，服务端解码后拿到原字符
         assertEquals("name=中文&page=1", server.received(0).query());
     }
@@ -115,6 +127,7 @@ class JdkHttpClientTransportTest {
     /** 二进制响应体按字节返回。 */
     @Test
     void binaryResponseIsReturnedAsBytes() {
+        // given
         byte[] bytes = new byte[]{1, 2, 3, 4};
         server.route("/bin", exchange -> {
             try {
@@ -125,8 +138,10 @@ class JdkHttpClientTransportTest {
             }
         });
 
+        // when
         RawResponse response = transport.send(get("/bin"));
 
+        // then
         assertEquals(4, response.getBody().length);
         assertEquals(1, response.getBody()[0]);
     }
@@ -134,10 +149,13 @@ class JdkHttpClientTransportTest {
     /** 非 2xx 状态码原样返回，不抛异常。 */
     @Test
     void non2xxStatusIsReturnedNotThrown() {
+        // given
         server.respond("/boom", 500, Map.of(), "server error");
 
+        // when
         RawResponse response = transport.send(get("/boom"));
 
+        // then
         assertEquals(500, response.getStatus());
         assertEquals("server error", new String(response.getBody(), StandardCharsets.UTF_8));
     }
@@ -145,8 +163,10 @@ class JdkHttpClientTransportTest {
     /** 读取超时按请求生效。 */
     @Test
     void readTimeoutAppliesPerRequest() {
+        // given
         server.respondAfterDelay("/slow", 500L, 200, "{\"code\":\"0\"}");
 
+        // when
         TransportException exception = assertThrows(TransportException.class,
                 () -> transport.send(RawRequest.builder()
                         .method("GET")
@@ -154,6 +174,7 @@ class JdkHttpClientTransportTest {
                         .readTimeout(Duration.ofMillis(100))
                         .build()));
 
+        // then
         assertEquals(TransportFailure.TIMEOUT, exception.getFailure());
         assertTrue(exception.getCause() instanceof HttpTimeoutException);
     }
@@ -161,22 +182,27 @@ class JdkHttpClientTransportTest {
     /** 读取超时足够时不超时。 */
     @Test
     void noTimeoutWhenResponseIsFastEnough() {
+        // given
         server.respondAfterDelay("/slowish", 50L, 200, "{\"code\":\"0\"}");
 
+        // when
         RawResponse response = transport.send(RawRequest.builder()
                 .method("GET")
                 .uri(URI.create(server.url("/slowish")))
                 .readTimeout(Duration.ofSeconds(5))
                 .build());
 
+        // then
         assertEquals(200, response.getStatus());
     }
 
     /** 连接超时按实例生效：单独构造的实例用自己的连接超时。 */
     @Test
     void connectTimeoutAppliesPerInstance() {
+        // given
         JdkHttpClientTransport custom = JdkHttpClientTransport.withConnectTimeout(Duration.ofSeconds(7));
 
+        // then
         assertEquals(Duration.ofSeconds(7), custom.getConnectTimeout());
         // 待发请求上的连接超时被忽略
         assertNotNull(custom);
@@ -185,8 +211,10 @@ class JdkHttpClientTransportTest {
     /** 待发请求上的连接超时被默认传输忽略。 */
     @Test
     void requestConnectTimeoutIsIgnored() {
+        // given
         server.respond("/orders", 200, Map.of(), "{}");
 
+        // when
         // 传一个极小的连接超时也不会导致失败（请求已在本地服务上）
         RawResponse response = transport.send(RawRequest.builder()
                 .method("GET")
@@ -194,21 +222,25 @@ class JdkHttpClientTransportTest {
                 .connectTimeout(Duration.ofNanos(1))
                 .build());
 
+        // then
         assertEquals(200, response.getStatus());
     }
 
     /** 跟随重定向：302 时继续请求目标并返回最终响应。 */
     @Test
     void followsRedirectByDefault() {
+        // given
         server.redirect("/start", "/target");
         server.respond("/target", 200, Map.of(), "final");
 
+        // when
         RawResponse response = transport.send(RawRequest.builder()
                 .method("GET")
                 .uri(URI.create(server.url("/start")))
                 .followRedirects(true)
                 .build());
 
+        // then
         assertEquals(200, response.getStatus());
         assertEquals("final", new String(response.getBody(), StandardCharsets.UTF_8));
         assertEquals(2, server.requestCount());
@@ -217,15 +249,18 @@ class JdkHttpClientTransportTest {
     /** 标记不跟随重定向时把 302 作为响应返回。 */
     @Test
     void returnsRedirectWhenNotFollowing() {
+        // given
         server.redirect("/start", "/target");
         server.respond("/target", 200, Map.of(), "final");
 
+        // when
         RawResponse response = transport.send(RawRequest.builder()
                 .method("GET")
                 .uri(URI.create(server.url("/start")))
                 .followRedirects(false)
                 .build());
 
+        // then
         assertEquals(302, response.getStatus());
         assertEquals(1, server.requestCount());
     }
@@ -233,11 +268,14 @@ class JdkHttpClientTransportTest {
     /** 指定 HTTP/1.1。 */
     @Test
     void http11CanBeSpecified() {
+        // given
         server.echo("/echo");
         JdkHttpClientTransport http11 = JdkHttpClientTransport.withVersion(HttpClientVersion.HTTP_1_1);
 
+        // when
         RawResponse response = http11.send(get("/echo"));
 
+        // then
         assertEquals(200, response.getStatus());
         assertEquals(HttpClientVersion.HTTP_1_1, http11.getVersion());
     }
@@ -245,16 +283,20 @@ class JdkHttpClientTransportTest {
     /** 默认使用 HTTP/2。 */
     @Test
     void defaultsToHttp2() {
+        // when
         assertEquals(HttpClientVersion.HTTP_2, new JdkHttpClientTransport().getVersion());
     }
 
     /** 传输不解析响应体、不判定业务码、不打交换日志。 */
     @Test
     void transportDoesNotParseOrJudgeOrLog() {
+        // given
         server.respond("/biz", 200, Map.of(), "{\"code\":\"1001\"}");
 
+        // when
         RawResponse response = transport.send(get("/biz"));
 
+        // then
         // 原样返回字节，业务码判定由流程做
         assertEquals("{\"code\":\"1001\"}", new String(response.getBody(), StandardCharsets.UTF_8));
     }
@@ -262,6 +304,7 @@ class JdkHttpClientTransportTest {
     /** 传输异常保留原始异常。 */
     @Test
     void transportExceptionKeepsCause() {
+        // when
         // 连一个没有监听的端口
         TransportException exception = assertThrows(TransportException.class,
                 () -> transport.send(RawRequest.builder()
@@ -270,6 +313,7 @@ class JdkHttpClientTransportTest {
                         .readTimeout(Duration.ofSeconds(2))
                         .build()));
 
+        // then
         assertNotNull(exception.getCause());
         assertEquals(TransportFailure.CONNECT, exception.getFailure());
     }
@@ -277,20 +321,26 @@ class JdkHttpClientTransportTest {
     /** 无请求体时服务端收到空请求体。 */
     @Test
     void noBodySendsEmptyBody() {
+        // given
         server.echo("/echo");
 
+        // when
         transport.send(get("/echo"));
 
+        // then
         assertEquals("", server.received(0).body());
     }
 
     /** 响应无响应体时 body 为 null 或空。 */
     @Test
     void emptyResponseBodyIsHandled() {
+        // given
         server.respond("/empty", 204, Map.of(), null);
 
+        // when
         RawResponse response = transport.send(get("/empty"));
 
+        // then
         assertEquals(204, response.getStatus());
         assertTrue(response.getBody() == null || response.getBody().length == 0);
     }
@@ -298,8 +348,10 @@ class JdkHttpClientTransportTest {
     /** 传输保留原始异常为异常链。 */
     @Test
     void timeoutExceptionKeepsJdkCause() {
+        // given
         server.respondAfterDelay("/slow", 500L, 200, "{}");
 
+        // when
         TransportException exception = assertThrows(TransportException.class,
                 () -> transport.send(RawRequest.builder()
                         .method("GET")
@@ -307,6 +359,7 @@ class JdkHttpClientTransportTest {
                         .readTimeout(Duration.ofMillis(80))
                         .build()));
 
+        // then
         assertTrue(exception.getCause() instanceof HttpTimeoutException);
         assertNull(exception.getCause().getCause());
     }

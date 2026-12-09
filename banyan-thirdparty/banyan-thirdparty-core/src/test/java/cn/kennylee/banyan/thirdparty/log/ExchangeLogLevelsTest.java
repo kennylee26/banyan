@@ -25,8 +25,10 @@ class ExchangeLogLevelsTest {
     /** 默认级别：摘要 INFO，请求头与报文 DEBUG。 */
     @Test
     void defaultLevelsAreInfoForSummaryAndDebugForDetails() {
+        // given
         ExchangeLogOptions options = ExchangeLogOptions.defaults();
 
+        // when
         assertTrue(options.isEnabled());
         assertEquals(Level.INFO, options.getSummaryLevel());
         assertEquals(Level.DEBUG, options.getHeaderLevel());
@@ -36,11 +38,14 @@ class ExchangeLogLevelsTest {
     /** 成功调用：摘要为 INFO，请求头与报文为 DEBUG。 */
     @Test
     void successfulCallLogsSummaryAtInfoAndDetailsAtDebug() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger);
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.has(Level.INFO, "摘要"));
         assertTrue(logger.has(Level.DEBUG, "请求头"));
         assertTrue(logger.has(Level.DEBUG, "请求体"));
@@ -50,12 +55,15 @@ class ExchangeLogLevelsTest {
     /** 报文层调到 INFO 时报文常开。 */
     @Test
     void bodyLevelInfoMakesBodyAlwaysOn() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger,
                 ExchangeLogOptions.defaults().bodyLevel(Level.INFO));
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.has(Level.INFO, "请求体"));
         assertTrue(logger.has(Level.INFO, "响应体"));
     }
@@ -63,12 +71,15 @@ class ExchangeLogLevelsTest {
     /** 请求头层与报文层级别各自独立。 */
     @Test
     void headerAndBodyLevelsAreIndependent() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger,
                 ExchangeLogOptions.defaults().headerLevel(Level.TRACE).bodyLevel(Level.DEBUG));
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.has(Level.TRACE, "请求头"));
         assertTrue(logger.has(Level.DEBUG, "请求体"));
         assertFalse(logger.has(Level.TRACE, "请求体"));
@@ -77,24 +88,30 @@ class ExchangeLogLevelsTest {
     /** 整体关闭后无任何输出。 */
     @Test
     void disabledLoggingOutputsNothing() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger,
                 ExchangeLogOptions.defaults().enabled(false));
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.entries().isEmpty());
     }
 
     /** 摘要层可单独调级别。 */
     @Test
     void summaryLevelIsConfigurable() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger,
                 ExchangeLogOptions.defaults().summaryLevel(Level.WARN));
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.has(Level.WARN, "摘要"));
         assertFalse(logger.has(Level.INFO, "摘要"));
     }
@@ -102,11 +119,14 @@ class ExchangeLogLevelsTest {
     /** 摘要内容含调用标识、日志坐标、客户端名、方法、地址、状态码、耗时、尝试次数、结果。 */
     @Test
     void summaryCarriesAllRequiredFields() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger);
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         String summary = logger.summary();
         assertTrue(summary.contains("exchangeId="));
         assertTrue(summary.contains("mixue"));
@@ -121,11 +141,14 @@ class ExchangeLogLevelsTest {
     /** 摘要含单次耗时与总耗时。 */
     @Test
     void summaryCarriesBothDurations() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger);
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         String summary = logger.summary();
         assertTrue(summary.contains("耗时="));
         assertTrue(summary.contains("总耗时="));
@@ -134,6 +157,7 @@ class ExchangeLogLevelsTest {
     /** 摘要含普通预算与令牌失效重试次数。 */
     @Test
     void summaryCarriesAttemptCounts() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
@@ -154,8 +178,10 @@ class ExchangeLogLevelsTest {
                         .maxAttempts(1))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         String summary = logger.summary();
         assertTrue(summary.contains("尝试=2"));
         assertTrue(summary.contains("普通上限=1"));
@@ -165,6 +191,7 @@ class ExchangeLogLevelsTest {
     /** 失败摘要含第三方原始码与消息。 */
     @Test
     void failureSummaryCarriesVendorCodeAndMessage() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\",\"msg\":\"余额不足\"}");
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -174,9 +201,11 @@ class ExchangeLogLevelsTest {
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
                 .build();
 
+        // when
         org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         String summary = logger.summary();
         assertTrue(summary.contains("1001"));
         assertTrue(summary.contains("余额不足"));
@@ -185,18 +214,22 @@ class ExchangeLogLevelsTest {
     /** 摘要含结果类型。 */
     @Test
     void summaryCarriesResultKind() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = client(new ScriptedTransport().respond(500, Map.of(), "boom"), logger);
 
+        // when
         org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.summary().contains("服务器异常"));
     }
 
     /** 降级摘要标记已降级。 */
     @Test
     void degradedSummaryMarksDegraded() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = TestClients.builder("mixue")
                 .baseUrl("https://api.example.com")
@@ -205,17 +238,21 @@ class ExchangeLogLevelsTest {
                 .fallback(ctx -> "degraded")
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.summary().contains("降级"));
     }
 
     /** 日志选项不可变。 */
     @Test
     void optionsAreImmutable() {
+        // given
         ExchangeLogOptions defaults = ExchangeLogOptions.defaults();
         ExchangeLogOptions changed = defaults.bodyLevel(Level.INFO);
 
+        // when
         assertEquals(Level.DEBUG, defaults.getBodyLevel());
         assertEquals(Level.INFO, changed.getBodyLevel());
     }
@@ -223,8 +260,10 @@ class ExchangeLogLevelsTest {
     /** 日志选项持有 commons 的 LoggingOptions。 */
     @Test
     void optionsHoldCommonsLoggingOptions() {
+        // given
         ExchangeLogOptions options = ExchangeLogOptions.defaults();
 
+        // when
         org.junit.jupiter.api.Assertions.assertNotNull(options.getLogging());
         assertTrue(options.getLogging().isMaskSensitive());
     }
@@ -232,6 +271,7 @@ class ExchangeLogLevelsTest {
     /** 级别为必填。 */
     @Test
     void levelsAreRequired() {
+        // when
         org.junit.jupiter.api.Assertions.assertThrows(NullPointerException.class,
                 () -> ExchangeLogOptions.defaults().summaryLevel(null));
         org.junit.jupiter.api.Assertions.assertThrows(NullPointerException.class,

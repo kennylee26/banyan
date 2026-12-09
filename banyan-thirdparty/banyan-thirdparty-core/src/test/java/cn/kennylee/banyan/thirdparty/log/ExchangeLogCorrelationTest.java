@@ -29,10 +29,14 @@ class ExchangeLogCorrelationTest {
     /** 同一调用的所有日志行带同一个调用标识。 */
     @Test
     void allLinesOfOneCallShareExchangeId() {
+        // given
         CollectingLogger logger = new CollectingLogger();
+
+        // when
         client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger)
                 .execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         Set<String> ids = logger.entries().stream()
                 .map(CollectingLogger.Entry::message)
                 .map(ExchangeLogCorrelationTest::extractExchangeId)
@@ -45,14 +49,17 @@ class ExchangeLogCorrelationTest {
     /** 两次调用的调用标识不同。 */
     @Test
     void twoCallsHaveDifferentExchangeIds() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = client(new ScriptedTransport()
                 .respondOk("{\"code\":\"0\"}")
                 .respondOk("{\"code\":\"0\"}"), logger);
 
+        // when
         client.execute(HttpRequestSpec.get("/a"), String.class);
         client.execute(HttpRequestSpec.get("/b"), String.class);
 
+        // then
         List<String> ids = logger.entries().stream()
                 .map(CollectingLogger.Entry::message)
                 .map(ExchangeLogCorrelationTest::extractExchangeId)
@@ -66,6 +73,7 @@ class ExchangeLogCorrelationTest {
     /** 调用标识贯穿重试的多次尝试。 */
     @Test
     void exchangeIdSpansRetries() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
@@ -77,8 +85,10 @@ class ExchangeLogCorrelationTest {
                 .retry(RetrySettings.defaults().maxAttempts(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         Set<String> ids = logger.entries().stream()
                 .map(CollectingLogger.Entry::message)
                 .map(ExchangeLogCorrelationTest::extractExchangeId)
@@ -91,16 +101,21 @@ class ExchangeLogCorrelationTest {
     /** 日志坐标：未配置时用客户端名称。 */
     @Test
     void logCoordinateFallsBackToClientName() {
+        // given
         CollectingLogger logger = new CollectingLogger();
+
+        // when
         client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger)
                 .execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.summary().contains("mixue"));
     }
 
     /** 日志坐标：客户端配置值。 */
     @Test
     void logCoordinateFromClientConfig() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = TestClients.builder("mixue")
                 .baseUrl("https://api.example.com")
@@ -109,14 +124,17 @@ class ExchangeLogCorrelationTest {
                 .logCoordinate("[WYM-3-MIXUE-00101]")
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.summary().contains("[WYM-3-MIXUE-00101]"));
     }
 
     /** 日志坐标：单次覆盖优先于客户端配置。 */
     @Test
     void perCallOverrideWinsOverClientConfig() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = TestClients.builder("mixue")
                 .baseUrl("https://api.example.com")
@@ -127,9 +145,11 @@ class ExchangeLogCorrelationTest {
                 .logCoordinate("[CLIENT]")
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/a"), String.class);
         client.execute(HttpRequestSpec.get("/b").logCoordinate("[CALL]"), String.class);
 
+        // then
         List<String> summaries = logger.entries().stream()
                 .filter(e -> e.category().contains("摘要"))
                 .map(CollectingLogger.Entry::message)
@@ -143,6 +163,7 @@ class ExchangeLogCorrelationTest {
     /** 每次尝试都输出该次的请求头与报文。 */
     @Test
     void eachAttemptLogsItsOwnHeadersAndBody() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
@@ -157,8 +178,10 @@ class ExchangeLogCorrelationTest {
                 .retry(RetrySettings.defaults().maxAttempts(1))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         // 两次尝试的响应体都要有报文日志
         long bodyLines = logger.entries().stream()
                 .filter(e -> e.category().contains("报文") || e.category().contains("响应体"))
@@ -173,6 +196,7 @@ class ExchangeLogCorrelationTest {
     /** 每次尝试的请求头单独输出。 */
     @Test
     void eachAttemptLogsItsOwnRequestHeaders() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
@@ -184,8 +208,10 @@ class ExchangeLogCorrelationTest {
                 .retry(RetrySettings.defaults().maxAttempts(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders").header("X-Attempt", "marker"), String.class);
 
+        // then
         long headerLines = logger.entries().stream()
                 .filter(e -> e.category().contains("请求头"))
                 .filter(e -> e.message().contains("X-Attempt"))
@@ -196,6 +222,7 @@ class ExchangeLogCorrelationTest {
     /** 摘要层只在最后输出一行。 */
     @Test
     void summaryIsOutputOnceAtTheEnd() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
@@ -207,8 +234,10 @@ class ExchangeLogCorrelationTest {
                 .retry(RetrySettings.defaults().maxAttempts(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         long summaryLines = logger.entries().stream()
                 .filter(e -> e.category().contains("摘要"))
                 .count();
@@ -218,10 +247,14 @@ class ExchangeLogCorrelationTest {
     /** 调用标识为 8 位。 */
     @Test
     void exchangeIdIsEightChars() {
+        // given
         CollectingLogger logger = new CollectingLogger();
+
+        // when
         client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger)
                 .execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         String id = logger.entries().stream()
                 .map(CollectingLogger.Entry::message)
                 .map(ExchangeLogCorrelationTest::extractExchangeId)

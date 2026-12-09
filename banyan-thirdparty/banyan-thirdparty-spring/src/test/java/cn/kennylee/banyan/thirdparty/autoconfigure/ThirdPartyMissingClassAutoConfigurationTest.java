@@ -26,8 +26,11 @@ class ThirdPartyMissingClassAutoConfigurationTest {
     /** 缺 JSON 数据绑定类：启动成功、bean 不存在。 */
     @Test
     void missingJacksonSkipsAssembly() {
+        // when
         runner.withClassLoader(new FilteredClassLoader("com.fasterxml.jackson.databind.ObjectMapper"))
                 .run(context -> {
+
+                    // then
                     assertThat(context).hasNotFailed();
                     assertThat(context).doesNotHaveBean(ThirdPartyJsonCodec.class);
                     assertThat(context).doesNotHaveBean(ThirdPartyClientFactory.class);
@@ -37,8 +40,11 @@ class ThirdPartyMissingClassAutoConfigurationTest {
     /** 缺 JSON 数据绑定类时不注册默认传输。 */
     @Test
     void missingJacksonSkipsTransportToo() {
+        // when
         runner.withClassLoader(new FilteredClassLoader("com.fasterxml.jackson.databind.ObjectMapper"))
                 .run(context -> {
+
+                    // then
                     assertThat(context).hasNotFailed();
                     assertThat(context).doesNotHaveBean(ExchangeTransport.class);
                 });
@@ -47,7 +53,10 @@ class ThirdPartyMissingClassAutoConfigurationTest {
     /** 类齐全时正常装配。 */
     @Test
     void classpathCompleteAssemblesNormally() {
+        // when
         runner.run(context -> {
+
+            // then
             assertThat(context).hasNotFailed();
             assertThat(context).hasSingleBean(ThirdPartyJsonCodec.class);
             assertThat(context).hasSingleBean(ThirdPartyClientFactory.class);
@@ -57,6 +66,7 @@ class ThirdPartyMissingClassAutoConfigurationTest {
     /** 缺类场景下应用仍可启动（不因缺类失败）。 */
     @Test
     void applicationStartsWithoutJackson() {
+        // when
         runner.withClassLoader(new FilteredClassLoader("com.fasterxml.jackson.databind.ObjectMapper"))
                 .run(context -> assertThat(context.getStartupFailure()).isNull());
     }

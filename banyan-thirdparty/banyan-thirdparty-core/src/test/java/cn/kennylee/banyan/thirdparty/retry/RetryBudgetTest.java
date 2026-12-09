@@ -27,14 +27,17 @@ class RetryBudgetTest {
     /** 普通预算 1 + 令牌失效预算 1：令牌失效后还能再试一次，共两次。 */
     @Test
     void authRetryUsesOwnBudgetWhenNormalBudgetIsOne() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
 
         ThirdPartyClient client = authClient(transport, RetrySettings.defaults().maxAttempts(1));
 
+        // when
         ExchangeResult<String> result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(2, transport.callCount());
         assertEquals(2, result.getSnapshot().getAttempts());
         assertEquals(1, result.getSnapshot().getAuthRetries());
@@ -44,6 +47,7 @@ class RetryBudgetTest {
     /** 普通预算 2 + 令牌失效预算 1：先令牌失效、再读取超时，共尝试三次。 */
     @Test
     void authThenTimeoutConsumesBothBudgets() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .failWith(new HttpTimeoutException("timeout"))
@@ -52,8 +56,10 @@ class RetryBudgetTest {
         // 普通预算含首次：第 2 次超时已用尽预算 2，要再试一次需预算 3
         ThirdPartyClient client = authClient(transport, RetrySettings.defaults().maxAttempts(3));
 
+        // when
         ExchangeResult<String> result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(3, transport.callCount());
         assertEquals(3, result.getSnapshot().getAttempts());
         assertEquals(1, result.getSnapshot().getAuthRetries());
@@ -63,20 +69,24 @@ class RetryBudgetTest {
     /** 令牌失效预算为 0 时不重试。 */
     @Test
     void zeroAuthBudgetStopsAuthRetry() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"400001\"}");
 
         ThirdPartyClient client = authClient(transport,
                 RetrySettings.defaults().maxAttempts(2).maxAuthRetries(0));
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertEquals(1, transport.callCount());
     }
 
     /** 令牌失效预算用尽后不再重试。 */
     @Test
     void exhaustedAuthBudgetStopsFurtherAuthRetry() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"400001\"}");
@@ -84,9 +94,11 @@ class RetryBudgetTest {
         ThirdPartyClient client = authClient(transport,
                 RetrySettings.defaults().maxAttempts(3).maxAuthRetries(1));
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         // 令牌失效预算 1：第二次仍鉴权失效后不再重试，普通预算 3 未用完也不继续
         assertEquals(2, transport.callCount());
     }
@@ -94,6 +106,7 @@ class RetryBudgetTest {
     /** 单次调用覆盖重试次数只覆盖普通预算，不覆盖令牌失效预算。 */
     @Test
     void perCallOverrideAffectsNormalBudgetOnly() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -102,8 +115,11 @@ class RetryBudgetTest {
         ThirdPartyClient client = authClient(transport,
                 RetrySettings.defaults().maxAttempts(1).maxAuthRetries(0));
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
+
+        // then
         assertEquals(1, transport.callCount());
 
         // 单次覆盖普通预算为 5，令牌失效预算仍为 0
@@ -119,14 +135,17 @@ class RetryBudgetTest {
     /** 快照口径分别报实际尝试次数、生效的普通预算、实际令牌失效重试次数。 */
     @Test
     void snapshotReportsThreeNumbersSeparately() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
 
         ThirdPartyClient client = authClient(transport, RetrySettings.defaults().maxAttempts(3));
 
+        // when
         ExchangeResult<String> result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(2, result.getSnapshot().getAttempts());
         assertEquals(3, result.getSnapshot().getMaxAttempts());
         assertEquals(1, result.getSnapshot().getAuthRetries());
@@ -135,6 +154,7 @@ class RetryBudgetTest {
     /** 尝试记录条数等于实际尝试次数。 */
     @Test
     void attemptRecordsMatchAttemptCount() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .failWith(new HttpTimeoutException("timeout"))
@@ -142,8 +162,10 @@ class RetryBudgetTest {
 
         ThirdPartyClient client = authClient(transport, RetrySettings.defaults().maxAttempts(3));
 
+        // when
         ExchangeResult<String> result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(3, result.getSnapshot().getAttemptRecords().size());
         assertEquals(FailureCategory.AUTH, result.getSnapshot().getAttemptRecords().get(0).getCategory());
         assertEquals(FailureCategory.TIMEOUT, result.getSnapshot().getAttemptRecords().get(1).getCategory());
@@ -153,6 +175,7 @@ class RetryBudgetTest {
     /** 失败时的快照同样报三个数。 */
     @Test
     void failedSnapshotReportsThreeNumbers() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"400001\"}");
@@ -160,9 +183,11 @@ class RetryBudgetTest {
         ThirdPartyClient client = authClient(transport,
                 RetrySettings.defaults().maxAttempts(3).maxAuthRetries(1));
 
+        // when
         ThirdPartyException exception = assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertEquals(2, exception.getSnapshot().getAttempts());
         assertEquals(3, exception.getSnapshot().getMaxAttempts());
         assertEquals(1, exception.getSnapshot().getAuthRetries());
@@ -175,6 +200,7 @@ class RetryBudgetTest {
      */
     @Test
     void authRetryDoesNotConsumeNormalBudgetInMixedSequence() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .failWith(new HttpTimeoutException("timeout"))
@@ -185,8 +211,10 @@ class RetryBudgetTest {
         ThirdPartyClient client = authClient(transport,
                 RetrySettings.defaults().maxAttempts(3).maxAuthRetries(1));
 
+        // when
         ExchangeResult<String> result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         // 第 1 次 AUTH（令牌预算）→ 第 2、3 次超时（普通预算）→ 第 4 次成功
         assertEquals(4, transport.callCount());
         assertEquals(4, result.getSnapshot().getAttempts());
@@ -197,6 +225,7 @@ class RetryBudgetTest {
     /** 普通预算含首次：预算 2 时，两次普通失败后不再重试（令牌预算未用也不触发）。 */
     @Test
     void normalBudgetCountsFirstAttempt() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .failWith(new HttpTimeoutException("timeout"))
@@ -205,9 +234,11 @@ class RetryBudgetTest {
         ThirdPartyClient client = authClient(transport,
                 RetrySettings.defaults().maxAttempts(2).maxAuthRetries(1));
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         // 第 1 次 AUTH（令牌预算）+ 2 次普通尝试 = 3 次
         assertEquals(3, transport.callCount());
     }
@@ -215,6 +246,7 @@ class RetryBudgetTest {
     /** 两次令牌失效消耗两次令牌预算，普通预算一次都不用。 */
     @Test
     void twoAuthRetriesConsumeOnlyAuthBudget() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"400001\"}")
@@ -223,8 +255,10 @@ class RetryBudgetTest {
         ThirdPartyClient client = authClient(transport,
                 RetrySettings.defaults().maxAttempts(1).maxAuthRetries(2));
 
+        // when
         ExchangeResult<String> result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(3, transport.callCount());
         assertEquals(2, result.getSnapshot().getAuthRetries());
     }
@@ -232,6 +266,7 @@ class RetryBudgetTest {
     /** 普通预算用尽后不重试，令牌失效预算未用也不触发。 */
     @Test
     void normalBudgetExhaustedWithoutAuthFailure() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new HttpTimeoutException("timeout"))
                 .failWith(new HttpTimeoutException("timeout"));
@@ -242,9 +277,11 @@ class RetryBudgetTest {
                 .retry(RetrySettings.defaults().maxAttempts(2))
                 .build();
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertEquals(2, transport.callCount());
     }
 

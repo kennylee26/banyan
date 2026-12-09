@@ -28,6 +28,7 @@ class FallbackContextTest {
     /** 降级策略拿到完整的失败上下文。 */
     @Test
     void fallbackSeesFullFailureContext() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
         AtomicReference<FailureContext> seen = new AtomicReference<>();
 
@@ -40,8 +41,10 @@ class FallbackContextTest {
                 })
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders").query("page", 1), String.class);
 
+        // then
         FailureContext context = seen.get();
         assertNotNull(context);
         assertEquals("mixue", context.getClientName());
@@ -55,6 +58,7 @@ class FallbackContextTest {
     /** 降级策略可按接口（路径）决定是否降级。 */
     @Test
     void fallbackDecidesByPath() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, Map.of(), "boom")
                 .respond(500, Map.of(), "boom");
@@ -65,6 +69,7 @@ class FallbackContextTest {
                 .fallback(ctx -> "/orders".equals(ctx.getSpec().path()) ? "degraded" : null)
                 .build();
 
+        // when
         assertEquals("degraded",
                 client.execute(HttpRequestSpec.get("/orders"), String.class).getData());
         assertThrows(ThirdPartyException.class,
@@ -74,6 +79,7 @@ class FallbackContextTest {
     /** 降级策略可按失败类别决定是否降级。 */
     @Test
     void fallbackDecidesByCategory() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, Map.of(), "boom")
                 .failWith(new java.net.http.HttpTimeoutException("timeout"));
@@ -85,6 +91,7 @@ class FallbackContextTest {
                         ? "degraded" : null)
                 .build();
 
+        // when
         // HTTP 500：不降级
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/a"), String.class));
@@ -96,6 +103,7 @@ class FallbackContextTest {
     /** 降级策略可按目标返回类型决定降级值。 */
     @Test
     void fallbackDecidesByTargetType() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, Map.of(), "boom")
                 .respond(500, Map.of(), "boom");
@@ -106,6 +114,7 @@ class FallbackContextTest {
                 .fallback(ctx -> String.class.equals(ctx.getTargetType()) ? "text" : null)
                 .build();
 
+        // when
         assertEquals("text", client.execute(HttpRequestSpec.get("/a"), String.class).getData());
         assertThrows(ThirdPartyException.class,
                 () -> client.executeForText(HttpRequestSpec.get("/b")));
@@ -114,6 +123,7 @@ class FallbackContextTest {
     /** 降级策略可读快照里的尝试次数与响应体。 */
     @Test
     void fallbackSeesSnapshotAttemptsAndBody() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .respond(500, Map.of(), "boom");
@@ -130,8 +140,10 @@ class FallbackContextTest {
                 })
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(2, seen.get().getSnapshot().getAttempts());
         assertEquals(2, seen.get().getSnapshot().getAttemptRecords().size());
         assertEquals("boom", seen.get().getSnapshot().getResponseBody());
@@ -140,6 +152,7 @@ class FallbackContextTest {
     /** 降级策略决定不降级（返回 null）时继续抛原始异常。 */
     @Test
     void fallbackReturningNullContinuesThrow() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -148,15 +161,18 @@ class FallbackContextTest {
                 .fallback(ctx -> null)
                 .build();
 
+        // when
         ThirdPartyException exception = assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertEquals(FailureCategory.HTTP_STATUS, exception.getFailure().getCategory());
     }
 
     /** 降级策略拿到的请求描述是本次调用的那个实例。 */
     @Test
     void fallbackSeesSameSpecInstance() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
         AtomicReference<FailureContext> seen = new AtomicReference<>();
         HttpRequestSpec spec = HttpRequestSpec.get("/orders");
@@ -170,14 +186,17 @@ class FallbackContextTest {
                 })
                 .build();
 
+        // when
         client.execute(spec, String.class);
 
+        // then
         assertSame(spec, seen.get().getSpec());
     }
 
     /** 降级策略拿到的失败对象与抛出的原始异常是同一个。 */
     @Test
     void fallbackSeesSameFailureAsThrown() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, Map.of(), "boom")
                 .respond(500, Map.of(), "boom");
@@ -192,10 +211,12 @@ class FallbackContextTest {
                 })
                 .build();
 
+        // when
         // 第一次：降级策略返回 null → 抛异常
         ThirdPartyException thrown = assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/a"), String.class));
 
+        // then
         assertSame(thrown.getFailure(), seen.get().getFailure());
         assertTrue(thrown.getFailure().isServerSide());
     }
@@ -203,6 +224,7 @@ class FallbackContextTest {
     /** 上下文里的目标类型随调用形态变化。 */
     @Test
     void targetTypeFollowsCallShape() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, Map.of(), "boom")
                 .respond(500, Map.of(), "boom")
@@ -218,12 +240,14 @@ class FallbackContextTest {
                 })
                 .build();
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/a"), String.class));
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/b"), Integer.class));
         assertThrows(ThirdPartyException.class, () -> client.execute(HttpRequestSpec.get("/c")));
 
+        // then
         assertEquals(String.class, types.get(0));
         assertEquals(Integer.class, types.get(1));
         // 无返回体的调用没有目标类型

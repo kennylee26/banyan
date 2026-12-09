@@ -24,8 +24,10 @@ class FailureCodeFieldsTest {
     /** TSP 的 status / message 字段能取到。 */
     @Test
     void readsStatusAndMessageFields() {
+        // given
         ThirdPartyException exception = businessFailure("{\"status\":101,\"message\":\"令牌失效\"}");
 
+        // when
         assertEquals("101", exception.getFailure().getVendorCode());
         assertEquals("令牌失效", exception.getFailure().getVendorMessage());
     }
@@ -33,8 +35,10 @@ class FailureCodeFieldsTest {
     /** 行致的 code / message 字段能取到。 */
     @Test
     void readsCodeAndMessageFields() {
+        // given
         ThirdPartyException exception = businessFailure("{\"code\":\"1001\",\"message\":\"余额不足\"}");
 
+        // when
         assertEquals("1001", exception.getFailure().getVendorCode());
         assertEquals("余额不足", exception.getFailure().getVendorMessage());
     }
@@ -42,8 +46,10 @@ class FailureCodeFieldsTest {
     /** 中石油的 errcode / errmsg 字段能取到。 */
     @Test
     void readsErrcodeAndErrmsgFields() {
+        // given
         ThirdPartyException exception = businessFailure("{\"errcode\":40001,\"errmsg\":\"签名错误\"}");
 
+        // when
         assertEquals("40001", exception.getFailure().getVendorCode());
         assertEquals("签名错误", exception.getFailure().getVendorMessage());
     }
@@ -51,8 +57,10 @@ class FailureCodeFieldsTest {
     /** 蜜雪的 retCode / retMsg 字段能取到。 */
     @Test
     void readsRetCodeAndRetMsgFields() {
+        // given
         ThirdPartyException exception = businessFailure("{\"retCode\":\"2\",\"retMsg\":\"未知\"}");
 
+        // when
         assertEquals("2", exception.getFailure().getVendorCode());
         assertEquals("未知", exception.getFailure().getVendorMessage());
     }
@@ -60,8 +68,10 @@ class FailureCodeFieldsTest {
     /** 汇理的 resultCode 字段能取到。 */
     @Test
     void readsResultCodeField() {
+        // given
         ThirdPartyException exception = businessFailure("{\"resultCode\":\"10001\",\"msg\":\"失败\"}");
 
+        // when
         assertEquals("10001", exception.getFailure().getVendorCode());
         assertEquals("失败", exception.getFailure().getVendorMessage());
     }
@@ -69,9 +79,11 @@ class FailureCodeFieldsTest {
     /** OAuth 的 error / error_description 字段能取到。 */
     @Test
     void readsOAuthErrorFields() {
+        // given
         ThirdPartyException exception = businessFailure(
                 "{\"error\":\"invalid_grant\",\"error_description\":\"code expired\"}");
 
+        // when
         assertEquals("invalid_grant", exception.getFailure().getVendorCode());
         assertEquals("code expired", exception.getFailure().getVendorMessage());
     }
@@ -79,27 +91,33 @@ class FailureCodeFieldsTest {
     /** 字段优先级：code 优先于 status。 */
     @Test
     void codeTakesPrecedenceOverStatus() {
+        // given
         ThirdPartyException exception = businessFailure(
                 "{\"code\":\"C1\",\"status\":9,\"msg\":\"m\"}");
 
+        // when
         assertEquals("C1", exception.getFailure().getVendorCode());
     }
 
     /** 字段优先级：msg 优先于 message。 */
     @Test
     void msgTakesPrecedenceOverMessage() {
+        // given
         ThirdPartyException exception = businessFailure(
                 "{\"code\":\"C1\",\"msg\":\"from-msg\",\"message\":\"from-message\"}");
 
+        // when
         assertEquals("from-msg", exception.getFailure().getVendorMessage());
     }
 
     /** 空值字段被跳过，取下一个候选。 */
     @Test
     void blankFieldsAreSkipped() {
+        // given
         ThirdPartyException exception = businessFailure(
                 "{\"code\":\"\",\"status\":7,\"msg\":null,\"message\":\"real\"}");
 
+        // when
         assertEquals("7", exception.getFailure().getVendorCode());
         assertEquals("real", exception.getFailure().getVendorMessage());
     }
@@ -107,8 +125,10 @@ class FailureCodeFieldsTest {
     /** 都不存在时原始码与消息为 null。 */
     @Test
     void missingFieldsGiveNull() {
+        // given
         ThirdPartyException exception = businessFailure("{\"data\":\"x\"}");
 
+        // when
         assertNull(exception.getFailure().getVendorCode());
         assertNull(exception.getFailure().getVendorMessage());
     }
@@ -116,6 +136,7 @@ class FailureCodeFieldsTest {
     /** 组装或签名失败归类为组装失败（服务器类）。 */
     @Test
     void assemblyFailureIsServerSide() {
+        // given
         ThirdPartyClient client = TestClients.builder("kst")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{}"))
@@ -124,9 +145,11 @@ class FailureCodeFieldsTest {
                 })
                 .build();
 
+        // when
         ThirdPartyException exception = assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertEquals(FailureCategory.ASSEMBLY, exception.getFailure().getCategory());
         assertTrue(exception.getFailure().isServerSide());
     }
@@ -134,6 +157,7 @@ class FailureCodeFieldsTest {
     /** 组装失败在默认可降级类别里。 */
     @Test
     void assemblyFailureIsDegradableByDefault() {
+        // given
         ThirdPartyClient client = TestClients.builder("kst")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{}"))
@@ -145,8 +169,10 @@ class FailureCodeFieldsTest {
                         ctx -> "degraded"))
                 .build();
 
+        // when
         var result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(result.isDegraded());
         assertEquals("degraded", result.getData());
     }
@@ -154,6 +180,7 @@ class FailureCodeFieldsTest {
     /** 组装失败的摘要为 ERROR 级别。 */
     @Test
     void assemblyFailureSummaryIsError() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = TestClients.builder("kst")
                 .baseUrl("https://api.example.com")
@@ -164,9 +191,11 @@ class FailureCodeFieldsTest {
                 })
                 .build();
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.has(org.slf4j.event.Level.ERROR, "摘要"));
     }
 

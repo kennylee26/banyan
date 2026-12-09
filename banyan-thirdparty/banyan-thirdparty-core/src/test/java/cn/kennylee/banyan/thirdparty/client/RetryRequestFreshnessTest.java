@@ -37,6 +37,7 @@ class RetryRequestFreshnessTest {
     /** 重试时签名参数与时间戳各只出现一次。 */
     @Test
     void signatureParamsAppearOnlyOnceOnRetry() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -55,8 +56,10 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(2, transport.callCount());
         for (int i = 0; i < 2; i++) {
             String uri = transport.request(i).getUri().toString();
@@ -68,6 +71,7 @@ class RetryRequestFreshnessTest {
     /** 签名值按第二次的令牌重新计算。 */
     @Test
     void signatureIsRecomputedWithFreshToken() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -89,8 +93,10 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(List.of("token-1", "token-2"), tokensSeenBySigner);
         assertTrue(transport.request(0).getUri().toString().contains("sign=sig-token-1"));
         assertTrue(transport.request(1).getUri().toString().contains("sign=sig-token-2"));
@@ -99,6 +105,7 @@ class RetryRequestFreshnessTest {
     /** 时间戳按每次尝试重新生成，不沿用上一次的。 */
     @Test
     void timestampIsRegeneratedPerAttempt() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -113,8 +120,10 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(transport.request(0).getUri().toString().contains("timestamp=t1"));
         assertTrue(transport.request(1).getUri().toString().contains("timestamp=t2"));
     }
@@ -122,6 +131,7 @@ class RetryRequestFreshnessTest {
     /** 每次尝试拿到的是不同的待发请求实例。 */
     @Test
     void eachAttemptGetsFreshRequestInstance() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -139,8 +149,10 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(2, seenBySigner.size());
         assertNotSame(seenBySigner.get(0), seenBySigner.get(1));
     }
@@ -148,6 +160,7 @@ class RetryRequestFreshnessTest {
     /** 上一次尝试对请求的改动不残留。 */
     @Test
     void previousAttemptMutationsDoNotLeak() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -166,8 +179,10 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders").query("page", 1), String.class);
 
+        // then
         assertEquals(Map.of("page", 1), paramsSeenBySigner.get(0));
         assertEquals(Map.of("page", 1), paramsSeenBySigner.get(1));
     }
@@ -175,6 +190,7 @@ class RetryRequestFreshnessTest {
     /** 签名函数不需要自己保证幂等：每次都无条件追加签名参数。 */
     @Test
     void signerNeedNotBeIdempotent() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -189,14 +205,17 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(1, countOccurrences(transport.request(1).getUri().toString(), "sign="));
     }
 
     /** 整包替换的请求体不残留上一次的密文。 */
     @Test
     void replacedBodyDoesNotLeakAcrossAttempts() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -212,8 +231,10 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.post("/orders").body(Map.of("k", "v")), String.class);
 
+        // then
         assertEquals("{\"data\":\"cipher-1\"}",
                 new String(transport.request(0).getBody(), StandardCharsets.UTF_8));
         assertEquals("{\"data\":\"cipher-2\"}",
@@ -223,6 +244,7 @@ class RetryRequestFreshnessTest {
     /** 令牌头不残留上一次的旧令牌。 */
     @Test
     void staleTokenHeaderDoesNotLeak() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -239,8 +261,10 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals("token-1", transport.firstHeaders(0).get("token"));
         assertEquals("token-2", transport.firstHeaders(1).get("token"));
         assertEquals(1, transport.request(1).getHeaders().get("token").size());
@@ -249,6 +273,7 @@ class RetryRequestFreshnessTest {
     /** 签名函数所见与传输层发出的一致。 */
     @Test
     void signerSeesSameContentAsSent() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -266,8 +291,10 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders").query("page", 1), String.class);
 
+        // then
         for (int i = 0; i < 2; i++) {
             RawRequest sent = transport.request(i);
             assertEquals(signerSaw.get(i), Map.of("page", 1, "sign", "abc"));
@@ -279,6 +306,7 @@ class RetryRequestFreshnessTest {
     /** 快照的请求与响应内容是最后一次尝试的。 */
     @Test
     void snapshotHoldsLastAttemptContent() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\",\"data\":\"second\"}");
@@ -292,8 +320,10 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         ExchangeResult<String> result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals("{\"code\":\"0\",\"data\":\"second\"}", result.getSnapshot().getResponseBody());
         assertEquals(2, result.getSnapshot().getAttempts());
         assertEquals(2, result.getSnapshot().getAttemptRecords().size());
@@ -304,6 +334,7 @@ class RetryRequestFreshnessTest {
     /** 不重试时只组装一次。 */
     @Test
     void withoutRetryOnlyOneAttemptIsAssembled() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\"}");
         AtomicInteger signerCalls = new AtomicInteger();
 
@@ -317,9 +348,11 @@ class RetryRequestFreshnessTest {
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
                 .build();
 
+        // when
         assertThrows(RuntimeException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertEquals(1, signerCalls.get());
         assertEquals(1, transport.callCount());
     }
@@ -327,6 +360,7 @@ class RetryRequestFreshnessTest {
     /** 请求描述在多次尝试间复用且不被改动。 */
     @Test
     void specIsReusedAcrossAttemptsUnchanged() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -341,8 +375,10 @@ class RetryRequestFreshnessTest {
                 .retry(RetrySettings.of(2))
                 .build();
 
+        // when
         client.execute(spec, String.class);
 
+        // then
         assertEquals(Map.of("page", 1), spec.queryParams());
         assertFalse(spec.queryParams().containsKey("sign"));
     }

@@ -34,6 +34,7 @@ class ThirdPartyPropertiesTest {
     /** 全部默认值与 spec 一致。 */
     @Test
     void defaultsMatchSpec() {
+        // when
         runner.run(context -> {
             ThirdPartyProperties properties = context.getBean(ThirdPartyProperties.class);
 
@@ -67,6 +68,7 @@ class ThirdPartyPropertiesTest {
     /** 配置项可从 yml 覆盖。 */
     @Test
     void valuesCanBeOverridden() {
+        // when
         runner.withPropertyValues(
                 "banyan.thirdparty.connect-timeout=5s",
                 "banyan.thirdparty.read-timeout=30s",
@@ -103,6 +105,7 @@ class ThirdPartyPropertiesTest {
     /** 可降级类别可配置。 */
     @Test
     void fallbackCategoriesCanBeConfigured() {
+        // when
         runner.withPropertyValues(
                 "banyan.thirdparty.fallback.on=TRANSPORT,BUSINESS")
                 .run(context -> {
@@ -115,6 +118,7 @@ class ThirdPartyPropertiesTest {
     /** 脱敏头与忽略头可配置。 */
     @Test
     void maskedAndIgnoredHeadersCanBeConfigured() {
+        // when
         runner.withPropertyValues(
                 "banyan.thirdparty.logging.masked-headers=X-Api-Key,Authorization",
                 "banyan.thirdparty.logging.ignored-headers=X-Internal")
@@ -136,9 +140,13 @@ class ThirdPartyPropertiesTest {
                 "banyan.thirdparty.retry.backoff-multiplier=2.0",
                 "banyan.thirdparty.retry.max-auth-retries=3")
                 .run(context -> {
+                    // given
                     ThirdPartyProperties properties = context.getBean(ThirdPartyProperties.class);
+
+                    // when
                     RetrySettings settings = properties.toRetrySettings();
 
+                    // then
                     assertThat(settings.getMaxAttempts()).isEqualTo(4);
                     assertThat(settings.getInitialBackoff()).isEqualTo(Duration.ofMillis(500));
                     assertThat(settings.getBackoffMultiplier()).isEqualTo(2.0);
@@ -151,6 +159,7 @@ class ThirdPartyPropertiesTest {
     void clientWithoutTimeoutUsesDefaults() {
         runner.withPropertyValues("banyan.thirdparty.read-timeout=7s")
                 .run(context -> {
+                    // given
                     ThirdPartyClientFactory factory = context.getBean(ThirdPartyClientFactory.class);
                     java.util.concurrent.atomic.AtomicReference<Duration> seenTimeout =
                             new java.util.concurrent.atomic.AtomicReference<>();
@@ -164,10 +173,12 @@ class ThirdPartyPropertiesTest {
                             })
                             .build();
 
+                    // when
                     client.execute(
                             cn.kennylee.banyan.thirdparty.exchange.HttpRequestSpec.get("/a"),
                             String.class);
 
+                    // then
                     assertThat(seenTimeout.get()).isEqualTo(Duration.ofSeconds(7));
                 });
     }
@@ -177,6 +188,7 @@ class ThirdPartyPropertiesTest {
     void clientTimeoutOverridesDefault() {
         runner.withPropertyValues("banyan.thirdparty.read-timeout=7s")
                 .run(context -> {
+                    // given
                     ThirdPartyClientFactory factory = context.getBean(ThirdPartyClientFactory.class);
                     java.util.concurrent.atomic.AtomicReference<Duration> seenTimeout =
                             new java.util.concurrent.atomic.AtomicReference<>();
@@ -191,10 +203,12 @@ class ThirdPartyPropertiesTest {
                             })
                             .build();
 
+                    // when
                     client.execute(
                             cn.kennylee.banyan.thirdparty.exchange.HttpRequestSpec.get("/a"),
                             String.class);
 
+                    // then
                     assertThat(seenTimeout.get()).isEqualTo(Duration.ofSeconds(2));
                 });
     }
@@ -202,8 +216,11 @@ class ThirdPartyPropertiesTest {
     /** 配置非法：超时为负时启动失败。 */
     @Test
     void negativeTimeoutFailsStartup() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.read-timeout=-1s")
                 .run(context -> {
+
+                    // then
                     assertThat(context).hasFailed();
                     assertThat(context.getStartupFailure()).hasRootCauseInstanceOf(
                             IllegalArgumentException.class);
@@ -213,6 +230,7 @@ class ThirdPartyPropertiesTest {
     /** 配置非法：连接超时为负时启动失败。 */
     @Test
     void negativeConnectTimeoutFailsStartup() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.connect-timeout=-1s")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -220,8 +238,11 @@ class ThirdPartyPropertiesTest {
     /** 配置非法：重试次数非正时启动失败。 */
     @Test
     void nonPositiveMaxAttemptsFailsStartup() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.retry.max-attempts=0")
                 .run(context -> {
+
+                    // then
                     assertThat(context).hasFailed();
                     assertThat(context.getStartupFailure()).hasRootCauseInstanceOf(
                             IllegalArgumentException.class);
@@ -231,6 +252,7 @@ class ThirdPartyPropertiesTest {
     /** 配置非法：报文上限非正时启动失败。 */
     @Test
     void nonPositiveBodyLimitFailsStartup() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.logging.max-body-length=0")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -238,6 +260,7 @@ class ThirdPartyPropertiesTest {
     /** 配置非法：快照上限非正时启动失败。 */
     @Test
     void nonPositiveSnapshotLimitFailsStartup() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.snapshot.body-limit=0")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -245,6 +268,7 @@ class ThirdPartyPropertiesTest {
     /** 配置非法：降级类别取值非法时启动失败。 */
     @Test
     void invalidFallbackCategoryFailsStartup() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.fallback.on=NOT_A_CATEGORY")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -252,6 +276,7 @@ class ThirdPartyPropertiesTest {
     /** 配置非法：日志级别取值非法时启动失败。 */
     @Test
     void invalidLogLevelFailsStartup() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.logging.body-level=VERBOSE")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -259,6 +284,7 @@ class ThirdPartyPropertiesTest {
     /** 配置非法：令牌失效重试上限为负时启动失败。 */
     @Test
     void negativeAuthRetriesFailsStartup() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.retry.max-auth-retries=-1")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -266,6 +292,7 @@ class ThirdPartyPropertiesTest {
     /** 配置非法：退避倍数小于 1 时启动失败。 */
     @Test
     void backoffMultiplierBelowOneFailsStartup() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.retry.backoff-multiplier=0.5")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -273,6 +300,7 @@ class ThirdPartyPropertiesTest {
     /** 合法配置正常启动。 */
     @Test
     void validConfigurationStarts() {
+        // when
         runner.withPropertyValues(
                 "banyan.thirdparty.read-timeout=1s",
                 "banyan.thirdparty.retry.max-attempts=2",
@@ -283,6 +311,7 @@ class ThirdPartyPropertiesTest {
     /** 默认可降级类别只有服务器类。 */
     @Test
     void defaultFallbackCategoriesAreServerSideOnly() {
+        // when
         runner.run(context -> {
             Set<FailureCategory> categories = context.getBean(ThirdPartyProperties.class)
                     .getFallback().getOn();
@@ -295,6 +324,7 @@ class ThirdPartyPropertiesTest {
     /** 默认脱敏头包含鉴权头与 Cookie 相关头。 */
     @Test
     void defaultMaskedHeadersCoverCredentials() {
+        // when
         runner.run(context -> {
             List<String> masked = context.getBean(ThirdPartyProperties.class)
                     .getLogging().getMaskedHeaders();

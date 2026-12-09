@@ -27,6 +27,7 @@ class FallbackDefaultsTest {
     /** 应用级降级开关默认关闭。 */
     @Test
     void applicationFallbackDisabledByDefault() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -35,6 +36,7 @@ class FallbackDefaultsTest {
                 .applicationFallback(ctx -> "app-level")
                 .build();
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
     }
@@ -42,6 +44,7 @@ class FallbackDefaultsTest {
     /** 开关关闭时应用级不生效。 */
     @Test
     void applicationFallbackDoesNotApplyWhenDisabled() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -51,6 +54,7 @@ class FallbackDefaultsTest {
                 .applicationFallbackEnabled(false)
                 .build();
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
     }
@@ -58,6 +62,7 @@ class FallbackDefaultsTest {
     /** 开关关闭不影响客户端级降级。 */
     @Test
     void applicationSwitchOffDoesNotAffectClientLevel() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -68,6 +73,7 @@ class FallbackDefaultsTest {
                 .fallback(ctx -> "client-level")
                 .build();
 
+        // when
         assertEquals("client-level",
                 client.execute(HttpRequestSpec.get("/orders"), String.class).getData());
     }
@@ -75,6 +81,7 @@ class FallbackDefaultsTest {
     /** 开关关闭不影响接口级降级。 */
     @Test
     void applicationSwitchOffDoesNotAffectCallLevel() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -84,6 +91,7 @@ class FallbackDefaultsTest {
                 .applicationFallbackEnabled(false)
                 .build();
 
+        // when
         assertEquals("call-level", client.execute(
                 HttpRequestSpec.get("/orders").fallback(ctx -> "call-level"), String.class).getData());
     }
@@ -91,8 +99,10 @@ class FallbackDefaultsTest {
     /** 默认可降级类别只有服务器类。 */
     @Test
     void defaultDegradableCategoriesAreServerSideOnly() {
+        // given
         Set<FailureCategory> defaults = Fallbacks.defaultCategories();
 
+        // then
         assertEquals(5, defaults.size());
         assertTrue(defaults.contains(FailureCategory.TRANSPORT));
         assertTrue(defaults.contains(FailureCategory.TIMEOUT));
@@ -104,6 +114,7 @@ class FallbackDefaultsTest {
     /** 连接失败默认可降级。 */
     @Test
     void transportFailureIsDegradableByDefault() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.ConnectException("refused"));
 
@@ -113,6 +124,7 @@ class FallbackDefaultsTest {
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
                 .build();
 
+        // when
         assertEquals("degraded",
                 client.execute(HttpRequestSpec.get("/orders"), String.class).getData());
     }
@@ -120,6 +132,7 @@ class FallbackDefaultsTest {
     /** 读取超时默认可降级。 */
     @Test
     void timeoutIsDegradableByDefault() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"));
 
@@ -129,6 +142,7 @@ class FallbackDefaultsTest {
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
                 .build();
 
+        // when
         assertEquals("degraded",
                 client.execute(HttpRequestSpec.get("/orders"), String.class).getData());
     }
@@ -136,6 +150,7 @@ class FallbackDefaultsTest {
     /** HTTP 状态码异常默认可降级。 */
     @Test
     void httpStatusIsDegradableByDefault() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -144,6 +159,7 @@ class FallbackDefaultsTest {
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
                 .build();
 
+        // when
         assertEquals("degraded",
                 client.execute(HttpRequestSpec.get("/orders"), String.class).getData());
     }
@@ -151,6 +167,7 @@ class FallbackDefaultsTest {
     /** 响应无法解析默认可降级。 */
     @Test
     void unparseableIsDegradableByDefault() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respond(200, Map.of(), "<html/>");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -159,6 +176,7 @@ class FallbackDefaultsTest {
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
                 .build();
 
+        // when
         assertEquals("degraded", client.execute(
                 HttpRequestSpec.get("/orders"), Object.class).getData());
     }
@@ -166,6 +184,7 @@ class FallbackDefaultsTest {
     /** 业务失败默认不降级。 */
     @Test
     void businessFailureIsNotDegradableByDefault() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\"}");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -175,6 +194,7 @@ class FallbackDefaultsTest {
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
                 .build();
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
     }
@@ -182,6 +202,7 @@ class FallbackDefaultsTest {
     /** 显式把业务失败加入可降级类别后生效。 */
     @Test
     void businessFailureDegradesWhenExplicitlyAllowed() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\"}");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -191,6 +212,7 @@ class FallbackDefaultsTest {
                 .fallback(Fallbacks.on(Set.of(FailureCategory.BUSINESS), ctx -> "degraded"))
                 .build();
 
+        // when
         assertEquals("degraded",
                 client.execute(HttpRequestSpec.get("/orders"), String.class).getData());
     }
@@ -198,6 +220,7 @@ class FallbackDefaultsTest {
     /** 鉴权失效默认不降级。 */
     @Test
     void authFailureIsNotDegradableByDefault() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"400001\"}");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -211,6 +234,7 @@ class FallbackDefaultsTest {
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
                 .build();
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
     }
@@ -218,6 +242,7 @@ class FallbackDefaultsTest {
     /** 限流默认不降级。 */
     @Test
     void rateLimitedIsNotDegradableByDefault() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"25801\"}");
 
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -229,6 +254,7 @@ class FallbackDefaultsTest {
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
                 .build();
 
+        // when
         assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
     }
@@ -236,6 +262,7 @@ class FallbackDefaultsTest {
     /** 降级只在重试用尽后执行：重试成功时不降级。 */
     @Test
     void fallbackOnlyAfterRetriesExhausted() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .respondOk("{\"code\":\"0\"}");
@@ -248,8 +275,10 @@ class FallbackDefaultsTest {
                 .fallback(ctx -> "degraded")
                 .build();
 
+        // when
         ExchangeResult<String> result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(2, transport.callCount());
         org.junit.jupiter.api.Assertions.assertFalse(result.isDegraded());
         assertEquals("{\"code\":\"0\"}", result.getData());
@@ -258,6 +287,7 @@ class FallbackDefaultsTest {
     /** 重试用尽后才降级。 */
     @Test
     void fallbackAppliesAfterAllRetriesFail() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .failWith(new java.net.http.HttpTimeoutException("timeout"));
@@ -270,8 +300,10 @@ class FallbackDefaultsTest {
                 .fallback(ctx -> "degraded")
                 .build();
 
+        // when
         ExchangeResult<String> result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(2, transport.callCount());
         assertTrue(result.isDegraded());
         assertEquals("degraded", result.getData());
@@ -280,30 +312,37 @@ class FallbackDefaultsTest {
     /** 降级值工厂：固定值。 */
     @Test
     void valueFactoryReturnsFixedValue() {
+        // given
         Fallback fallback = Fallbacks.value("fixed");
 
+        // then
         assertEquals("fixed", fallback.fallback(context()));
     }
 
     /** 降级值工厂：按上下文给值。 */
     @Test
     void supplyFactoryUsesContext() {
+        // given
         Fallback fallback = Fallbacks.supply(ctx -> "for-" + ctx.getClientName());
 
+        // then
         assertEquals("for-mixue", fallback.fallback(context()));
     }
 
     /** 降级值工厂：不降级。 */
     @Test
     void noneFactoryReturnsNull() {
+        // when
         org.junit.jupiter.api.Assertions.assertNull(Fallbacks.none().fallback(context()));
     }
 
     /** 降级值工厂：按类别过滤。 */
     @Test
     void onFactoryFiltersByCategory() {
+        // given
         Fallback fallback = Fallbacks.on(Set.of(FailureCategory.TIMEOUT), ctx -> "degraded");
 
+        // then
         assertEquals("degraded", fallback.fallback(contextWith(FailureCategory.TIMEOUT)));
         org.junit.jupiter.api.Assertions.assertNull(
                 fallback.fallback(contextWith(FailureCategory.HTTP_STATUS)));

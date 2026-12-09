@@ -31,8 +31,10 @@ class RetryStrategyTest {
     /** 重试策略接口只有一个执行方法。 */
     @Test
     void strategyInterfaceHasSingleExecuteMethod() {
+        // given
         java.lang.reflect.Method[] methods = RetryStrategy.class.getMethods();
 
+        // then
         assertEquals(1, methods.length);
         assertEquals("execute", methods[0].getName());
     }
@@ -40,11 +42,13 @@ class RetryStrategyTest {
     /** 重试操作提供四个入口：尝试、判定、重试前副作用、重试设置与硬上限。 */
     @Test
     void operationExposesRequiredHooks() {
+        // given
         List<String> names = new ArrayList<>();
         for (java.lang.reflect.Method method : RetryOperation.class.getMethods()) {
             names.add(method.getName());
         }
 
+        // then
         assertTrue(names.contains("attempt"));
         assertTrue(names.contains("decide"));
         assertTrue(names.contains("beforeRetry"));
@@ -55,6 +59,7 @@ class RetryStrategyTest {
     /** 使用方为某个第三方提供自定义策略时，该第三方按自定义策略重试。 */
     @Test
     void customStrategyIsUsedForThatClient() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new HttpTimeoutException("timeout"))
                 .respondOk("{\"code\":\"0\"}");
@@ -77,8 +82,10 @@ class RetryStrategyTest {
                 .retryStrategy(custom)
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(1, strategyCalls.get());
         assertEquals(2, transport.callCount());
     }
@@ -86,6 +93,7 @@ class RetryStrategyTest {
     /** 自定义策略不受默认策略的判定约束：判定不重试时它仍可重试。 */
     @Test
     void customStrategyCanIgnoreDecision() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"1001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -107,14 +115,17 @@ class RetryStrategyTest {
                 .retryStrategy(custom)
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(2, transport.callCount());
     }
 
     /** 流程侧硬上限：自定义策略无条件重试时，流程在达到上限时抛异常。 */
     @Test
     void pipelineHardLimitStopsRunawayCustomStrategy() {
+        // given
         // 给足应答，验证是流程拦下的而不是替身脚本用尽
         ScriptedTransport transport = new ScriptedTransport();
         for (int i = 0; i < 20; i++) {
@@ -145,9 +156,11 @@ class RetryStrategyTest {
                 .retryStrategy(runaway)
                 .build();
 
+        // when
         ThirdPartyException exception = assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         // 硬上限 = 普通预算 2 + 令牌失效预算 1 + 1 = 4
         assertTrue(transport.callCount() <= 4,
                 "流程应在硬上限内拦下失控策略，实际调用 " + transport.callCount() + " 次");
@@ -157,6 +170,7 @@ class RetryStrategyTest {
     /** 硬上限的异常类别为自定义，标记不可重试。 */
     @Test
     void hardLimitExceptionIsNotRetryable() {
+        // given
         ScriptedTransport transport = new ScriptedTransport();
         for (int i = 0; i < 20; i++) {
             transport.failWith(new HttpTimeoutException("timeout"));
@@ -182,15 +196,18 @@ class RetryStrategyTest {
                 .retryStrategy(runaway)
                 .build();
 
+        // when
         ThirdPartyException exception = assertThrows(ThirdPartyException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertFalse(exception.isRetryable());
     }
 
     /** 自定义策略正常返回时流程照常产出结果与快照。 */
     @Test
     void customStrategyProducesResultWithSnapshot() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
         RetryStrategy custom = RetryOperation::attempt;
@@ -202,8 +219,10 @@ class RetryStrategyTest {
                 .retryStrategy(custom)
                 .build();
 
+        // when
         var result = client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(1, transport.callCount());
         assertEquals(1, result.getSnapshot().getAttempts());
     }
@@ -211,6 +230,7 @@ class RetryStrategyTest {
     /** 流程交给策略的判定入口给出正确的判定。 */
     @Test
     void pipelineSuppliesWorkingDecideHook() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new HttpTimeoutException("timeout"))
                 .respondOk("{\"code\":\"0\"}");
@@ -233,8 +253,10 @@ class RetryStrategyTest {
                 .retryStrategy(inspecting)
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(1, decisions.size());
         assertTrue(decisions.get(0).isRetry());
         assertFalse(decisions.get(0).isEvictToken());
@@ -244,6 +266,7 @@ class RetryStrategyTest {
     /** 流程交给策略的硬上限等于普通预算加令牌失效预算加一。 */
     @Test
     void pipelineSuppliesCorrectHardLimit() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
         int[] hardLimit = new int[1];
 
@@ -259,14 +282,17 @@ class RetryStrategyTest {
                 .retryStrategy(inspecting)
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(3 + 2 + 1, hardLimit[0]);
     }
 
     /** 流程交给策略的重试设置与客户端配置一致。 */
     @Test
     void pipelineSuppliesSettings() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
         RetrySettings[] seen = new RetrySettings[1];
 
@@ -282,14 +308,17 @@ class RetryStrategyTest {
                 .retryStrategy(inspecting)
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(5, seen[0].getMaxAttempts());
     }
 
     /** 单次调用覆盖普通预算时，策略拿到的设置随之变化。 */
     @Test
     void perCallOverrideReachesStrategySettings() {
+        // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
         RetrySettings[] seen = new RetrySettings[1];
 
@@ -305,14 +334,17 @@ class RetryStrategyTest {
                 .retryStrategy(inspecting)
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders").maxAttempts(7), String.class);
 
+        // then
         assertEquals(7, seen[0].getMaxAttempts());
     }
 
     /** 判定入口对鉴权失效返回「先失效令牌」。 */
     @Test
     void decideHookAsksTokenEvictionForAuth() {
+        // given
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
@@ -341,8 +373,10 @@ class RetryStrategyTest {
                 .retryStrategy(inspecting)
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertEquals(1, decisions.size());
         assertTrue(decisions.get(0).isRetry());
         assertTrue(decisions.get(0).isEvictToken());

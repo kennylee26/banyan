@@ -30,7 +30,10 @@ class ThirdPartyAutoConfigurationTest {
     /** 正常加载：五个默认 bean 可用。 */
     @Test
     void normalLoadRegistersDefaultBeans() {
+        // when
         runner.run(context -> {
+
+            // then
             assertThat(context).hasSingleBean(ExchangeTransport.class);
             assertThat(context).hasSingleBean(RetryStrategy.class);
             assertThat(context).hasSingleBean(ThirdPartyJsonCodec.class);
@@ -42,7 +45,10 @@ class ThirdPartyAutoConfigurationTest {
     /** 正常加载：默认 bean 是核心模块的实现。 */
     @Test
     void defaultBeansAreCoreImplementations() {
+        // when
         runner.run(context -> {
+
+            // then
             assertThat(context.getBean(ExchangeTransport.class))
                     .isInstanceOf(cn.kennylee.banyan.thirdparty.transport.JdkHttpClientTransport.class);
             assertThat(context.getBean(RetryStrategy.class))
@@ -55,8 +61,11 @@ class ThirdPartyAutoConfigurationTest {
     /** 总开关关闭：本模块 bean 不存在，应用正常启动。 */
     @Test
     void disabledSwitchRegistersNoBeans() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.enabled=false")
                 .run(context -> {
+
+                    // then
                     assertThat(context).hasNotFailed();
                     assertThat(context).doesNotHaveBean(ExchangeTransport.class);
                     assertThat(context).doesNotHaveBean(RetryStrategy.class);
@@ -69,13 +78,17 @@ class ThirdPartyAutoConfigurationTest {
     /** 总开关默认开启。 */
     @Test
     void switchDefaultsToEnabled() {
+        // when
         runner.run(context -> assertThat(context).hasSingleBean(ExchangeTransport.class));
     }
 
     /** 使用方自定义传输优先。 */
     @Test
     void customTransportWins() {
+        // when
         runner.withUserConfiguration(CustomTransportConfig.class).run(context -> {
+
+            // then
             assertThat(context).hasSingleBean(ExchangeTransport.class);
             assertThat(context.getBean(ExchangeTransport.class)).isSameAs(CustomTransportConfig.TRANSPORT);
         });
@@ -84,7 +97,10 @@ class ThirdPartyAutoConfigurationTest {
     /** 使用方自定义重试策略优先。 */
     @Test
     void customRetryStrategyWins() {
+        // when
         runner.withUserConfiguration(CustomRetryStrategyConfig.class).run(context -> {
+
+            // then
             assertThat(context).hasSingleBean(RetryStrategy.class);
             assertThat(context.getBean(RetryStrategy.class))
                     .isSameAs(CustomRetryStrategyConfig.STRATEGY);
@@ -94,7 +110,10 @@ class ThirdPartyAutoConfigurationTest {
     /** 使用方自定义 JSON 编解码优先。 */
     @Test
     void customJsonCodecWins() {
+        // when
         runner.withUserConfiguration(CustomJsonCodecConfig.class).run(context -> {
+
+            // then
             assertThat(context).hasSingleBean(ThirdPartyJsonCodec.class);
             assertThat(context.getBean(ThirdPartyJsonCodec.class)).isSameAs(CustomJsonCodecConfig.CODEC);
         });
@@ -103,7 +122,10 @@ class ThirdPartyAutoConfigurationTest {
     /** 使用方自定义日志输出优先。 */
     @Test
     void customLoggerWins() {
+        // when
         runner.withUserConfiguration(CustomLoggerConfig.class).run(context -> {
+
+            // then
             assertThat(context).hasSingleBean(ExchangeLogger.class);
             assertThat(context.getBean(ExchangeLogger.class)).isSameAs(CustomLoggerConfig.LOGGER);
         });
@@ -112,6 +134,7 @@ class ThirdPartyAutoConfigurationTest {
     /** 客户端工厂注入全部默认 bean。 */
     @Test
     void clientFactoryIsWired() {
+        // when
         runner.run(context -> {
             ThirdPartyClientFactory factory = context.getBean(ThirdPartyClientFactory.class);
             assertThat(factory).isNotNull();
@@ -123,13 +146,16 @@ class ThirdPartyAutoConfigurationTest {
     @Test
     void factoryBuildsWorkingClient() {
         runner.withUserConfiguration(CustomTransportConfig.class).run(context -> {
+            // given
             ThirdPartyClientFactory factory = context.getBean(ThirdPartyClientFactory.class);
             var client = factory.builder("mixue").baseUrl("https://api.example.com").build();
 
+            // when
             var result = client.execute(
                     cn.kennylee.banyan.thirdparty.exchange.HttpRequestSpec.get("/orders"),
                     String.class);
 
+            // then
             assertThat(result.getData()).isEqualTo("{\"code\":\"0\"}");
             assertThat(result.getSnapshot().getStatus()).isEqualTo(200);
         });

@@ -24,8 +24,10 @@ class JacksonJsonCodecAdapterTest {
     /** 对象序列化为 JSON 文本。 */
     @Test
     void serializesObject() {
+        // given
         String json = codec.toJson(Map.of("orderNo", "X1", "quantity", 3));
 
+        // then
         assertThat(json).contains("\"orderNo\":\"X1\"");
         assertThat(json).contains("\"quantity\":3");
     }
@@ -33,14 +35,17 @@ class JacksonJsonCodecAdapterTest {
     /** null 序列化为 null 文本。 */
     @Test
     void serializesNull() {
+        // when
         assertThat(codec.toJson(null)).isEqualTo("null");
     }
 
     /** JSON 文本反序列化为指定类型。 */
     @Test
     void deserializesToTypedObject() {
+        // given
         OrderDto order = codec.fromJson("{\"orderNo\":\"X1\",\"quantity\":3}", OrderDto.class);
 
+        // then
         assertThat(order.getOrderNo()).isEqualTo("X1");
         assertThat(order.getQuantity()).isEqualTo(3);
     }
@@ -48,16 +53,19 @@ class JacksonJsonCodecAdapterTest {
     /** null 文本反序列化为 null。 */
     @Test
     void deserializesNullText() {
+        // when
         assertThat(codec.fromJson("null", OrderDto.class)).isNull();
     }
 
     /** 带泛型参数的类型：core 的 TypeReference 转成 Type 后委托。 */
     @Test
     void deserializesGenericType() {
+        // given
         List<OrderDto> orders = codec.fromJson("[{\"orderNo\":\"X1\"},{\"orderNo\":\"X2\"}]",
                 new TypeReference<List<OrderDto>>() {
                 });
 
+        // then
         assertThat(orders).hasSize(2);
         assertThat(orders.get(1).getOrderNo()).isEqualTo("X2");
     }
@@ -65,10 +73,12 @@ class JacksonJsonCodecAdapterTest {
     /** 带泛型参数的 Map。 */
     @Test
     void deserializesGenericMap() {
+        // given
         Map<String, OrderDto> byId = codec.fromJson("{\"a\":{\"orderNo\":\"X1\"}}",
                 new TypeReference<Map<String, OrderDto>>() {
                 });
 
+        // then
         assertThat(byId).containsKey("a");
         assertThat(byId.get("a").getOrderNo()).isEqualTo("X1");
     }
@@ -76,14 +86,17 @@ class JacksonJsonCodecAdapterTest {
     /** java.time 按 ISO 文本输出。 */
     @Test
     void writesJavaTimeAsIsoText() {
+        // given
         String json = codec.toJson(LocalDateTime.of(2024, 1, 2, 3, 4, 5));
 
+        // then
         assertThat(json).isEqualTo("\"2024-01-02T03:04:05\"");
     }
 
     /** BigDecimal 保精度。 */
     @Test
     void keepsBigDecimalPrecision() {
+        // when
         assertThat(codec.toJson(new BigDecimal("12345678901234567890.123")))
                 .isEqualTo("12345678901234567890.123");
     }
@@ -91,14 +104,17 @@ class JacksonJsonCodecAdapterTest {
     /** 未知字段忽略。 */
     @Test
     void ignoresUnknownProperties() {
+        // given
         OrderDto order = codec.fromJson("{\"orderNo\":\"X1\",\"unknown\":\"x\"}", OrderDto.class);
 
+        // then
         assertThat(order.getOrderNo()).isEqualTo("X1");
     }
 
     /** 序列化失败时抛异常。 */
     @Test
     void serializationFailureThrows() {
+        // when
         assertThatThrownBy(() -> codec.toJson(new Unserializable()))
                 .isInstanceOf(RuntimeException.class);
     }
@@ -106,6 +122,7 @@ class JacksonJsonCodecAdapterTest {
     /** 反序列化失败时抛异常。 */
     @Test
     void deserializationFailureThrows() {
+        // when
         assertThatThrownBy(() -> codec.fromJson("not json", OrderDto.class))
                 .isInstanceOf(RuntimeException.class);
     }
@@ -113,16 +130,19 @@ class JacksonJsonCodecAdapterTest {
     /** 适配器实现 core 的 ThirdPartyJsonCodec 接口。 */
     @Test
     void implementsCoreJsonCodec() {
+        // when
         assertThat(codec).isInstanceOf(ThirdPartyJsonCodec.class);
     }
 
     /** 适配器可基于给定的 commons-spring 编解码构造。 */
     @Test
     void canWrapGivenCommonsCodec() {
+        // given
         cn.kennylee.banyan.commons.spring.json.JsonCodec delegate =
                 new cn.kennylee.banyan.commons.spring.json.JacksonJsonCodec();
         JacksonJsonCodecAdapter adapter = new JacksonJsonCodecAdapter(delegate);
 
+        // when
         assertThat(adapter.toJson(Map.of("k", "v"))).isEqualTo("{\"k\":\"v\"}");
     }
 

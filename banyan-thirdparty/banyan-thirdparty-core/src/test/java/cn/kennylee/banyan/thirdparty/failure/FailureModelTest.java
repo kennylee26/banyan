@@ -38,6 +38,7 @@ class FailureModelTest {
     /** 失败类别是一组固定取值。 */
     @Test
     void categoriesAreFixed() {
+        // when
         assertEquals(9, FailureCategory.values().length);
         assertNotNull(FailureCategory.valueOf("TRANSPORT"));
         assertNotNull(FailureCategory.valueOf("TIMEOUT"));
@@ -53,6 +54,7 @@ class FailureModelTest {
     /** 服务器类与业务类按类别区分。 */
     @Test
     void serverSideFlagFollowsCategory() {
+        // when
         assertTrue(Failure.of(FailureCategory.TRANSPORT).isServerSide());
         assertTrue(Failure.of(FailureCategory.TIMEOUT).isServerSide());
         assertTrue(Failure.of(FailureCategory.HTTP_STATUS).isServerSide());
@@ -67,8 +69,10 @@ class FailureModelTest {
     /** 第三方原始码以字符串原样保存。 */
     @Test
     void vendorCodeKeepsStringForm() {
+        // given
         Failure failure = Failure.of(FailureCategory.BUSINESS, 400001, "令牌失效");
 
+        // when
         assertEquals("400001", failure.getVendorCode());
         assertEquals("令牌失效", failure.getVendorMessage());
     }
@@ -76,18 +80,22 @@ class FailureModelTest {
     /** 第三方原始消息原样保留。 */
     @Test
     void vendorMessageKeepsOriginal() {
+        // given
         String message = "余额不足，当前余额 0.00";
 
         Failure failure = Failure.of(FailureCategory.CUSTOM, "INSUFFICIENT_BALANCE", message);
 
+        // when
         assertEquals(message, failure.getVendorMessage());
     }
 
     /** 自定义类别可附带自定义标签。 */
     @Test
     void customCategoryCarriesTag() {
+        // given
         Failure failure = Failure.ofCustom("INSUFFICIENT_BALANCE", "1001", "余额不足");
 
+        // when
         assertEquals(FailureCategory.CUSTOM, failure.getCategory());
         assertEquals("INSUFFICIENT_BALANCE", failure.getCustomTag());
         assertEquals("1001", failure.getVendorCode());
@@ -97,15 +105,18 @@ class FailureModelTest {
     /** 非自定义类别不带标签。 */
     @Test
     void nonCustomCategoryHasNoTag() {
+        // when
         assertNull(Failure.of(FailureCategory.BUSINESS, "1001", "失败").getCustomTag());
     }
 
     /** 服务器类失败抛服务器异常。 */
     @Test
     void serverSideFailureThrowsServerException() {
+        // given
         ThirdPartyException exception = ThirdPartyException.ofServer("mixue",
                 Failure.of(FailureCategory.HTTP_STATUS, "500", "server error"));
 
+        // when
         assertInstanceOfServer(exception);
         assertTrue(exception.getFailure().isServerSide());
     }
@@ -113,9 +124,11 @@ class FailureModelTest {
     /** 业务类失败抛业务异常。 */
     @Test
     void businessFailureThrowsBusinessException() {
+        // given
         ThirdPartyException exception = ThirdPartyException.ofBusiness("mixue",
                 Failure.of(FailureCategory.BUSINESS, "1001", "失败"));
 
+        // when
         assertInstanceOfBusiness(exception);
         assertFalse(exception.getFailure().isServerSide());
     }
@@ -123,11 +136,13 @@ class FailureModelTest {
     /** 两类异常是同一父类型的子类，只捕获父类型即可。 */
     @Test
     void bothExceptionsShareParentType() {
+        // given
         ThirdPartyException server = ThirdPartyException.ofServer("a",
                 Failure.of(FailureCategory.TIMEOUT));
         ThirdPartyException business = ThirdPartyException.ofBusiness("b",
                 Failure.of(FailureCategory.BUSINESS));
 
+        // when
         assertEquals(ThirdPartyServerException.class, server.getClass());
         assertEquals(ThirdPartyBusinessException.class, business.getClass());
         assertEquals(ThirdPartyException.class, server.getClass().getSuperclass());
@@ -139,9 +154,11 @@ class FailureModelTest {
     /** 异常提供失败分类、原始码与消息、快照与可重试标记。 */
     @Test
     void exceptionExposesFailureAndRetryableFlag() {
+        // given
         Failure failure = Failure.of(FailureCategory.TIMEOUT);
         ThirdPartyException exception = ThirdPartyException.ofServer("mixue", failure);
 
+        // when
         assertSame(failure, exception.getFailure());
         assertEquals(FailureCategory.TIMEOUT, exception.getFailure().getCategory());
         assertFalse(exception.isRetryable());
@@ -151,11 +168,14 @@ class FailureModelTest {
     /** 异常消息含摘要信息。 */
     @Test
     void exceptionMessageContainsSummary() {
+        // given
         ThirdPartyException exception = ThirdPartyException.ofBusiness("mixue",
                 Failure.of(FailureCategory.BUSINESS, "1001", "余额不足"));
 
+        // when
         String message = exception.getMessage();
 
+        // then
         assertTrue(message.contains("mixue"));
         assertTrue(message.contains("1001"));
         assertTrue(message.contains("余额不足"));
@@ -164,13 +184,16 @@ class FailureModelTest {
     /** 异常消息与 toString 不含报文与请求头。 */
     @Test
     void exceptionMessageAndToStringExcludePayload() {
+        // given
         ThirdPartyException exception = ThirdPartyException.ofBusiness("mixue",
                 Failure.of(FailureCategory.BUSINESS, "1001", "余额不足"));
         exception.withSummary("POST", "https://api.example.com/orders", 200, 2, 35L);
 
+        // when
         String message = exception.getMessage();
         String text = exception.toString();
 
+        // then
         assertFalse(message.contains("Authorization"));
         assertFalse(message.contains("Bearer"));
         assertFalse(text.contains("Authorization"));
@@ -180,12 +203,15 @@ class FailureModelTest {
     /** 摘要信息进入异常消息。 */
     @Test
     void summaryEntersExceptionMessage() {
+        // given
         ThirdPartyException exception = ThirdPartyException.ofBusiness("mixue",
                 Failure.of(FailureCategory.BUSINESS, "1001", "余额不足"));
         exception.withSummary("POST", "https://api.example.com/orders", 200, 2, 35L);
 
+        // when
         String message = exception.getMessage();
 
+        // then
         assertTrue(message.contains("POST"));
         assertTrue(message.contains("https://api.example.com/orders"));
         assertTrue(message.contains("200"));
@@ -196,9 +222,11 @@ class FailureModelTest {
     /** 可重试标记可设置。 */
     @Test
     void retryableFlagCanBeSet() {
+        // given
         ThirdPartyException exception = ThirdPartyException.ofServer("mixue",
                 Failure.of(FailureCategory.TIMEOUT));
 
+        // when
         assertFalse(exception.isRetryable());
         assertTrue(exception.asRetryable().isRetryable());
     }
@@ -206,17 +234,20 @@ class FailureModelTest {
     /** 异常链保留原始异常。 */
     @Test
     void exceptionKeepsCause() {
+        // given
         RuntimeException cause = new RuntimeException("socket closed");
 
         ThirdPartyException exception = ThirdPartyException.ofServer("mixue",
                 Failure.of(FailureCategory.TRANSPORT), cause);
 
+        // when
         assertSame(cause, exception.getCause());
     }
 
     /** 失败类别为必填。 */
     @Test
     void categoryIsRequired() {
+        // when
         assertThrows(NullPointerException.class, () -> Failure.of(null));
     }
 

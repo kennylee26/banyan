@@ -28,20 +28,28 @@ class ExchangeLogScenariosTest {
     /** 情景 1：请求发出。 */
     @Test
     void scenario1RequestSent() {
+        // given
         CollectingLogger logger = new CollectingLogger();
+
+        // when
         client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger)
                 .execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.has(Level.DEBUG, "请求"));
     }
 
     /** 情景 2：调用成功，摘要为 INFO。 */
     @Test
     void scenario2Success() {
+        // given
         CollectingLogger logger = new CollectingLogger();
+
+        // when
         client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), logger)
                 .execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.has(Level.INFO, "摘要"));
         assertTrue(logger.summary().contains("成功"));
     }
@@ -49,6 +57,7 @@ class ExchangeLogScenariosTest {
     /** 情景 3：业务类失败，摘要为 WARN。 */
     @Test
     void scenario3BusinessFailureIsWarn() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\",\"msg\":\"余额不足\"}");
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -58,9 +67,11 @@ class ExchangeLogScenariosTest {
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
                 .build();
 
+        // when
         assertThrows(RuntimeException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.has(Level.WARN, "摘要"));
         assertTrue(logger.summary().contains("1001"));
         assertTrue(logger.summary().contains("余额不足"));
@@ -69,12 +80,15 @@ class ExchangeLogScenariosTest {
     /** 情景 4：服务器类失败，摘要为 ERROR。 */
     @Test
     void scenario4ServerFailureIsError() {
+        // given
         CollectingLogger logger = new CollectingLogger();
 
+        // when
         assertThrows(RuntimeException.class, () -> client(
                 new ScriptedTransport().respond(500, Map.of(), "boom"), logger)
                 .execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.has(Level.ERROR, "摘要"));
         assertTrue(logger.summary().contains("500"));
     }
@@ -82,12 +96,15 @@ class ExchangeLogScenariosTest {
     /** 情景 5：传输失败，摘要为 ERROR。 */
     @Test
     void scenario5TransportFailureIsError() {
+        // given
         CollectingLogger logger = new CollectingLogger();
 
+        // when
         assertThrows(RuntimeException.class, () -> client(
                 new ScriptedTransport().failWith(new java.net.ConnectException("refused")), logger)
                 .execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.has(Level.ERROR, "摘要"));
         assertTrue(logger.summary().contains("传输失败"));
     }
@@ -95,12 +112,15 @@ class ExchangeLogScenariosTest {
     /** 情景 5b：读取超时，摘要为 ERROR。 */
     @Test
     void scenario5bTimeoutIsError() {
+        // given
         CollectingLogger logger = new CollectingLogger();
 
+        // when
         assertThrows(RuntimeException.class, () -> client(
                 new ScriptedTransport().failWith(new java.net.http.HttpTimeoutException("timeout")), logger)
                 .execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.has(Level.ERROR, "摘要"));
         assertTrue(logger.summary().contains("读取超时"));
     }
@@ -108,12 +128,15 @@ class ExchangeLogScenariosTest {
     /** 情景 6：响应无法解析，摘要为 ERROR。 */
     @Test
     void scenario6UnparseableIsError() {
+        // given
         CollectingLogger logger = new CollectingLogger();
 
+        // when
         assertThrows(RuntimeException.class, () -> client(
                 new ScriptedTransport().respond(200, Map.of(), "<html/>"), logger)
                 .execute(HttpRequestSpec.get("/orders"), Object.class));
 
+        // then
         assertTrue(logger.has(Level.ERROR, "摘要"));
         assertTrue(logger.summary().contains("无法解析"));
     }
@@ -121,6 +144,7 @@ class ExchangeLogScenariosTest {
     /** 情景 7：组装或签名阶段失败，摘要为 ERROR。 */
     @Test
     void scenario7AssemblyFailureIsError() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = TestClients.builder("mixue")
                 .baseUrl("https://api.example.com")
@@ -131,9 +155,11 @@ class ExchangeLogScenariosTest {
                 })
                 .build();
 
+        // when
         assertThrows(RuntimeException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.has(Level.ERROR, "摘要"));
         assertTrue(logger.summary().contains("组装") || logger.summary().contains("签名"));
     }
@@ -141,6 +167,7 @@ class ExchangeLogScenariosTest {
     /** 情景 8：令牌获取失败，摘要为 ERROR。 */
     @Test
     void scenario8TokenFailureIsError() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = TestClients.builder("mixue")
                 .baseUrl("https://api.example.com")
@@ -153,9 +180,11 @@ class ExchangeLogScenariosTest {
                 .authApplier((request, token) -> request.header("token", token))
                 .build();
 
+        // when
         assertThrows(RuntimeException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.has(Level.ERROR, "摘要"));
         assertTrue(logger.summary().contains("令牌"));
     }
@@ -163,14 +192,17 @@ class ExchangeLogScenariosTest {
     /** 情景 9：令牌失效后重试，摘要为 WARN。 */
     @Test
     void scenario9TokenRefreshRetryIsWarn() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
         ThirdPartyClient client = authClient(transport, logger);
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.has(Level.WARN, "重试"));
         String retryLine = logger.entries().stream()
                 .filter(e -> e.category().contains("重试"))
@@ -186,6 +218,7 @@ class ExchangeLogScenariosTest {
     /** 情景 10：其它类别的重试，摘要为 WARN。 */
     @Test
     void scenario10OtherRetryIsWarn() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
@@ -197,8 +230,10 @@ class ExchangeLogScenariosTest {
                 .retry(RetrySettings.defaults().maxAttempts(2))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.has(Level.WARN, "重试"));
         String retryLine = logger.entries().stream()
                 .filter(e -> e.category().contains("重试"))
@@ -211,6 +246,7 @@ class ExchangeLogScenariosTest {
     /** 情景 11：重试用尽。 */
     @Test
     void scenario11RetriesExhausted() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
@@ -222,9 +258,11 @@ class ExchangeLogScenariosTest {
                 .retry(RetrySettings.defaults().maxAttempts(2))
                 .build();
 
+        // when
         assertThrows(RuntimeException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.summary().contains("尝试=2"));
         assertTrue(logger.summary().contains("总耗时="));
     }
@@ -232,6 +270,7 @@ class ExchangeLogScenariosTest {
     /** 情景 12：降级生效，摘要为 WARN。 */
     @Test
     void scenario12FallbackAppliedIsWarn() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = TestClients.builder("mixue")
                 .baseUrl("https://api.example.com")
@@ -240,8 +279,10 @@ class ExchangeLogScenariosTest {
                 .fallback(ctx -> "degraded")
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
+        // then
         assertTrue(logger.has(Level.WARN, "降级"));
         String line = logger.entries().stream()
                 .filter(e -> e.category().contains("降级"))
@@ -255,6 +296,7 @@ class ExchangeLogScenariosTest {
     /** 情景 13：降级自身失败，摘要为 ERROR，原始失败仍然抛出。 */
     @Test
     void scenario13FallbackFailureIsError() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ThirdPartyClient client = TestClients.builder("mixue")
                 .baseUrl("https://api.example.com")
@@ -265,15 +307,18 @@ class ExchangeLogScenariosTest {
                 })
                 .build();
 
+        // when
         assertThrows(RuntimeException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.has(Level.ERROR, "降级"));
     }
 
     /** 情景 14：二进制下载，摘要为 INFO，只打字节数不打内容。 */
     @Test
     void scenario14BinaryDownloadLogsByteCountOnly() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         byte[] bytes = "binary-secret-content".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         ThirdPartyClient client = TestClients.builder("mixue")
@@ -282,8 +327,10 @@ class ExchangeLogScenariosTest {
                 .logger(logger)
                 .build();
 
+        // when
         client.executeForBytes(HttpRequestSpec.get("/download"));
 
+        // then
         assertTrue(logger.has(Level.INFO, "摘要"));
         assertTrue(logger.summary().contains("字节数=21"));
         assertFalse(logger.entries().stream()
@@ -293,6 +340,7 @@ class ExchangeLogScenariosTest {
     /** 情景 15：尝试次数超过硬上限，摘要为 ERROR。 */
     @Test
     void scenario15HardLimitExceededIsError() {
+        // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport();
         for (int i = 0; i < 20; i++) {
@@ -318,9 +366,11 @@ class ExchangeLogScenariosTest {
                 .retryStrategy(runaway)
                 .build();
 
+        // when
         assertThrows(RuntimeException.class,
                 () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
+        // then
         assertTrue(logger.has(Level.ERROR, "摘要"));
         assertTrue(logger.summary().contains("硬上限"));
     }
@@ -328,10 +378,15 @@ class ExchangeLogScenariosTest {
     /** 15 个情景都有摘要日志。 */
     @Test
     void allScenariosProduceSummary() {
+        // given
         // 成功
         CollectingLogger success = new CollectingLogger();
+
+        // when
         client(new ScriptedTransport().respondOk("{\"code\":\"0\"}"), success)
                 .execute(HttpRequestSpec.get("/a"), String.class);
+
+        // then
         assertFalse(success.summary().isEmpty());
 
         // 业务失败

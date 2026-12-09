@@ -21,10 +21,12 @@ class JacksonJsonOptionsTest {
     /** 保持原名的约定。 */
     @Test
     void asIsNamingKeepsJavaName() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(JsonOptions.defaults());
 
         String json = codec.toJson(new MixedDto());
 
+        // then
         assertThat(json).contains("\"userName\":\"kenny\"");
         assertThat(json).contains("\"orderNo\":\"X1\"");
     }
@@ -32,11 +34,13 @@ class JacksonJsonOptionsTest {
     /** 驼峰转下划线的约定。 */
     @Test
     void underlineNamingConvertsCamelCase() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
 
         String json = codec.toJson(new MixedDto());
 
+        // then
         assertThat(json).contains("\"user_name\":\"kenny\"");
         assertThat(json).contains("\"order_no\":\"X1\"");
     }
@@ -44,10 +48,12 @@ class JacksonJsonOptionsTest {
     /** 两家第三方的约定互不影响。 */
     @Test
     void twoClientsKeepIndependentOptions() {
+        // given
         ThirdPartyJsonCodec asIs = JacksonJsonCodecs.forOptions(JsonOptions.defaults());
         ThirdPartyJsonCodec underline = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
 
+        // then
         assertThat(asIs.toJson(new MixedDto())).contains("\"userName\"");
         assertThat(underline.toJson(new MixedDto())).contains("\"user_name\"");
     }
@@ -55,11 +61,13 @@ class JacksonJsonOptionsTest {
     /** 显式指定的名字不被命名策略覆盖。 */
     @Test
     void explicitNameIsNotOverriddenByNaming() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
 
         String json = codec.toJson(new MixedDto());
 
+        // then
         // userId 显式指定为 userId，命名策略不覆盖
         assertThat(json).contains("\"userId\":\"u1\"");
         assertThat(json).doesNotContain("\"user_id\"");
@@ -68,11 +76,13 @@ class JacksonJsonOptionsTest {
     /** 同一实体混用驼峰与下划线。 */
     @Test
     void mixedNamingInSameEntity() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
 
         String json = codec.toJson(new MixedDto());
 
+        // then
         // 未显式指定的按下划线，显式指定的保持驼峰
         assertThat(json).contains("\"user_name\"");
         assertThat(json).contains("\"userId\"");
@@ -81,12 +91,14 @@ class JacksonJsonOptionsTest {
     /** 显式名字在反序列化时生效。 */
     @Test
     void explicitNameWorksOnDeserialization() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
 
         MixedDto dto = codec.fromJson(
                 "{\"userId\":\"u1\",\"user_name\":\"kenny\",\"order_no\":\"X1\"}", MixedDto.class);
 
+        // then
         assertThat(dto.getUserId()).isEqualTo("u1");
         assertThat(dto.getUserName()).isEqualTo("kenny");
         assertThat(dto.getOrderNo()).isEqualTo("X1");
@@ -95,6 +107,7 @@ class JacksonJsonOptionsTest {
     /** 自定义命名转换函数按属性名返回指定名字。 */
     @Test
     void customNamingFunctionOverridesByPropertyName() {
+        // given
         // 对 userName 返回指定名字，其余转下划线
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(JsonOptions.defaults()
                 .naming(PropertyNaming.of(name -> "userName".equals(name) ? "userName"
@@ -102,6 +115,7 @@ class JacksonJsonOptionsTest {
 
         String json = codec.toJson(new MixedDto());
 
+        // then
         assertThat(json).contains("\"userName\":\"kenny\"");
         assertThat(json).contains("\"order_no\":\"X1\"");
     }
@@ -109,6 +123,7 @@ class JacksonJsonOptionsTest {
     /** Map 的键不被命名策略转换。 */
     @Test
     void mapKeysAreNotRenamed() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
         Map<String, Object> body = new LinkedHashMap<>();
@@ -117,6 +132,7 @@ class JacksonJsonOptionsTest {
 
         String json = codec.toJson(body);
 
+        // then
         assertThat(json).contains("\"userName\"");
         assertThat(json).contains("\"order_no\"");
         assertThat(json).doesNotContain("\"user_name\"");
@@ -125,19 +141,23 @@ class JacksonJsonOptionsTest {
     /** 日期时间格式按约定。 */
     @Test
     void dateTimePatternApplies() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().dateTimePattern("yyyy-MM-dd HH:mm:ss"));
 
         String json = codec.toJson(LocalDateTime.of(2024, 1, 2, 3, 4, 5));
 
+        // then
         assertThat(json).isEqualTo("\"2024-01-02 03:04:05\"");
     }
 
     /** 默认日期时间按 ISO-8601。 */
     @Test
     void defaultDateTimeIsIso() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(JsonOptions.defaults());
 
+        // when
         assertThat(codec.toJson(LocalDateTime.of(2024, 1, 2, 3, 4, 5)))
                 .isEqualTo("\"2024-01-02T03:04:05\"");
     }
@@ -145,40 +165,48 @@ class JacksonJsonOptionsTest {
     /** null 值默认不输出。 */
     @Test
     void nullsAreExcludedByDefault() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(JsonOptions.defaults());
 
         String json = codec.toJson(new MixedDto());
 
+        // then
         assertThat(json).doesNotContain("\"remark\"");
     }
 
     /** 配置输出 null 值后输出。 */
     @Test
     void nullsAreIncludedWhenConfigured() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().includeNulls(true));
 
         String json = codec.toJson(new MixedDto());
 
+        // then
         assertThat(json).contains("\"remark\":null");
     }
 
     /** 未知字段默认忽略。 */
     @Test
     void unknownPropertiesIgnoredByDefault() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(JsonOptions.defaults());
 
         MixedDto dto = codec.fromJson("{\"userName\":\"kenny\",\"unknown\":\"x\"}", MixedDto.class);
 
+        // then
         assertThat(dto.getUserName()).isEqualTo("kenny");
     }
 
     /** 配置未知字段报错后抛异常。 */
     @Test
     void unknownPropertiesFailWhenConfigured() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().failOnUnknownProperties(true));
 
+        // when
         org.assertj.core.api.Assertions.assertThatThrownBy(
                         () -> codec.fromJson("{\"userName\":\"kenny\",\"unknown\":\"x\"}", MixedDto.class))
                 .isInstanceOf(RuntimeException.class);
@@ -187,21 +215,25 @@ class JacksonJsonOptionsTest {
     /** 超出安全整数范围的长整数按字符串输出。 */
     @Test
     void longAsStringApplies() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().longAsString(true));
 
         String json = codec.toJson(Map.of("id", 9007199254740993L));
 
+        // then
         assertThat(json).contains("\"9007199254740993\"");
     }
 
     /** 默认长整数按数字输出。 */
     @Test
     void longIsNumberByDefault() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(JsonOptions.defaults());
 
         String json = codec.toJson(Map.of("id", 9007199254740993L));
 
+        // then
         assertThat(json).contains("9007199254740993");
         assertThat(json).doesNotContain("\"9007199254740993\"");
     }
@@ -209,8 +241,10 @@ class JacksonJsonOptionsTest {
     /** 按约定缓存实例：相同约定复用。 */
     @Test
     void sameOptionsReuseInstance() {
+        // given
         JsonOptions options = JsonOptions.defaults().naming(PropertyNaming.underline());
 
+        // when
         assertThat(JacksonJsonCodecs.forOptions(options))
                 .isSameAs(JacksonJsonCodecs.forOptions(options));
     }
@@ -218,19 +252,23 @@ class JacksonJsonOptionsTest {
     /** 不同约定的实例不同。 */
     @Test
     void differentOptionsGiveDifferentInstances() {
+        // given
         ThirdPartyJsonCodec first = JacksonJsonCodecs.forOptions(JsonOptions.defaults());
         ThirdPartyJsonCodec second = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
 
+        // when
         assertThat(first).isNotSameAs(second);
     }
 
     /** BigDecimal 保精度不受约定影响。 */
     @Test
     void bigDecimalPrecisionKept() {
+        // given
         ThirdPartyJsonCodec codec = JacksonJsonCodecs.forOptions(
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
 
+        // when
         assertThat(codec.toJson(new BigDecimal("12345678901234567890.123")))
                 .isEqualTo("12345678901234567890.123");
     }
