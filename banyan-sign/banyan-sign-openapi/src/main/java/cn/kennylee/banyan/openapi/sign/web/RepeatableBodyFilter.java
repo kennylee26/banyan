@@ -24,11 +24,14 @@ public class RepeatableBodyFilter extends OncePerRequestFilter {
     /** multipart 前缀：文件上传不缓存，避免把大文件读进内存。 */
     private static final String MULTIPART_PREFIX = "multipart/";
 
+    /** 表单类型：参数走 Servlet 的 getParameterMap，包装 body 会让参数解析读空。 */
+    private static final String FORM_TYPE = "application/x-www-form-urlencoded";
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         if (request.getAttribute(CachedBodyRequestWrapper.CACHED_BODY_ATTRIBUTE) != null
-                || isMultipart(request)) {
+                || isMultipart(request) || isForm(request)) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -42,5 +45,12 @@ public class RepeatableBodyFilter extends OncePerRequestFilter {
         String contentType = request.getContentType();
         return contentType != null
                 && contentType.toLowerCase(Locale.ROOT).startsWith(MULTIPART_PREFIX);
+    }
+
+    /** 是否为表单请求。 */
+    private static boolean isForm(HttpServletRequest request) {
+        String contentType = request.getContentType();
+        return contentType != null
+                && contentType.toLowerCase(Locale.ROOT).startsWith(FORM_TYPE);
     }
 }
