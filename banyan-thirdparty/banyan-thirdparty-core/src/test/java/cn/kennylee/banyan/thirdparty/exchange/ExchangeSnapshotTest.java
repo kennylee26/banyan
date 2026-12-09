@@ -35,8 +35,8 @@ class ExchangeSnapshotTest {
         // given
         ExchangeSnapshot snapshot = ExchangeSnapshot.builder()
                 .exchangeId("a1b2c3d4")
-                .clientName("mixue")
-                .logCoordinate("[WYM-3-MIXUE-00101]")
+                .clientName("demo")
+                .logCoordinate("[DEMO-ORDER-001]")
                 .method("POST")
                 .url("https://api.example.com/orders?page=1")
                 .rawRequestHeaders(Map.of("Content-Type", List.of("application/json")))
@@ -56,8 +56,8 @@ class ExchangeSnapshotTest {
 
         // then
         assertEquals("a1b2c3d4", snapshot.getExchangeId());
-        assertEquals("mixue", snapshot.getClientName());
-        assertEquals("[WYM-3-MIXUE-00101]", snapshot.getLogCoordinate());
+        assertEquals("demo", snapshot.getClientName());
+        assertEquals("[DEMO-ORDER-001]", snapshot.getLogCoordinate());
         assertEquals("POST", snapshot.getMethod());
         assertEquals("https://api.example.com/orders?page=1", snapshot.getUrl());
         assertEquals("{\"orderNo\":\"X1\"}", snapshot.getRequestBody());
@@ -76,7 +76,7 @@ class ExchangeSnapshotTest {
     void noResponseMeansStatusZeroAndEmptyResponse() {
         // given
         ExchangeSnapshot snapshot = ExchangeSnapshot.builder()
-                .clientName("mixue")
+                .clientName("demo")
                 .method("POST")
                 .url("https://api.example.com/orders")
                 .requestBody("{}")
@@ -302,7 +302,7 @@ class ExchangeSnapshotTest {
     void snapshotCannotBeWrittenToObjectStream() {
         // given
         ExchangeSnapshot snapshot = ExchangeSnapshot.builder()
-                .clientName("mixue")
+                .clientName("demo")
                 .url("https://api.example.com/orders")
                 .requestBody("{}")
                 .build();
@@ -320,7 +320,7 @@ class ExchangeSnapshotTest {
     void snapshotToStringExcludesPayloadAndHeaders() {
         // given
         ExchangeSnapshot snapshot = ExchangeSnapshot.builder()
-                .clientName("mixue")
+                .clientName("demo")
                 .method("POST")
                 .url("https://api.example.com/orders")
                 .rawRequestHeaders(Map.of("Authorization", List.of("Bearer secret")))
@@ -338,7 +338,7 @@ class ExchangeSnapshotTest {
         assertFalse(text.contains("6222000000000000"));
         assertFalse(text.contains("abcdef"));
         assertFalse(text.contains("Authorization"));
-        assertTrue(text.contains("mixue"));
+        assertTrue(text.contains("demo"));
         assertTrue(text.contains("POST"));
     }
 
@@ -346,7 +346,7 @@ class ExchangeSnapshotTest {
     @Test
     void resultCarriesDataAndSnapshot() {
         // given
-        ExchangeSnapshot snapshot = ExchangeSnapshot.builder().clientName("mixue").build();
+        ExchangeSnapshot snapshot = ExchangeSnapshot.builder().clientName("demo").build();
 
         // when
         ExchangeResult<String> result = ExchangeResult.of("ok", snapshot);
@@ -363,7 +363,7 @@ class ExchangeSnapshotTest {
     void degradedResultKeepsOriginalFailure() {
         // given
         Failure failure = Failure.of(FailureCategory.TIMEOUT);
-        ExchangeSnapshot snapshot = ExchangeSnapshot.builder().clientName("mixue").degraded(true).build();
+        ExchangeSnapshot snapshot = ExchangeSnapshot.builder().clientName("demo").degraded(true).build();
 
         // when
         ExchangeResult<String> result = ExchangeResult.degraded("fallback", snapshot, failure);

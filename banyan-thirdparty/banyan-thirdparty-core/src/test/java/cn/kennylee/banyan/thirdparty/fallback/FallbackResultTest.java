@@ -33,7 +33,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> "degraded")
@@ -61,7 +61,7 @@ class FallbackResultTest {
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(cn.kennylee.banyan.thirdparty.retry.RetrySettings.defaults()
@@ -84,7 +84,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> List.of())
@@ -107,7 +107,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> 42)
@@ -130,7 +130,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> 42)
@@ -151,7 +151,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> 42)
@@ -168,7 +168,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -189,7 +189,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -207,7 +207,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> {
@@ -232,7 +232,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> null)
@@ -252,7 +252,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> null)
@@ -272,7 +272,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> "ignored")
@@ -292,7 +292,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> null)
@@ -309,7 +309,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> null)
@@ -326,7 +326,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "secret-body");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> "degraded")
@@ -346,7 +346,7 @@ class FallbackResultTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))

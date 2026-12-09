@@ -9,8 +9,8 @@ import cn.kennylee.banyan.thirdparty.log.ExchangeLogger;
 import cn.kennylee.banyan.thirdparty.log.Slf4jExchangeLogger;
 import cn.kennylee.banyan.thirdparty.retry.RetryStrategy;
 import cn.kennylee.banyan.thirdparty.retry.SimpleRetryStrategy;
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
-import cn.kennylee.banyan.thirdparty.transport.JdkHttpClientTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
+import cn.kennylee.banyan.thirdparty.transport.JdkExchangeHttpClient;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -45,10 +45,10 @@ public class ThirdPartyAutoConfiguration {
      * @return 传输实现
      */
     @Bean
-    @ConditionalOnMissingBean(ExchangeTransport.class)
-    public ExchangeTransport thirdPartyTransport(ThirdPartyProperties properties) {
+    @ConditionalOnMissingBean(ExchangeHttpClient.class)
+    public ExchangeHttpClient thirdPartyTransport(ThirdPartyProperties properties) {
         properties.validate();
-        return new JdkHttpClientTransport(properties.getConnectTimeout(),
+        return new JdkExchangeHttpClient(properties.getConnectTimeout(),
                 cn.kennylee.banyan.thirdparty.transport.HttpClientVersion.HTTP_2,
                 cn.kennylee.banyan.thirdparty.transport.HttpClientCache.DEFAULT_LIMIT);
     }
@@ -99,7 +99,7 @@ public class ThirdPartyAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(ThirdPartyClientFactory.class)
     public ThirdPartyClientFactory thirdPartyClientFactory(ThirdPartyProperties properties,
-                                                           ExchangeTransport transport,
+                                                           ExchangeHttpClient transport,
                                                            RetryStrategy<?> retryStrategy,
                                                            ExchangeLogger logger,
                                                            ThirdPartyJsonCodec jsonCodec,

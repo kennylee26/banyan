@@ -303,7 +303,7 @@ class TransportContractTest {
     @Test
     void transportInterfaceHasSingleSendMethod() {
         // given
-        java.lang.reflect.Method[] methods = ExchangeTransport.class.getMethods();
+        java.lang.reflect.Method[] methods = ExchangeHttpClient.class.getMethods();
 
         // then
         assertEquals(1, methods.length);
@@ -317,7 +317,7 @@ class TransportContractTest {
     void transportImplementationSendsAndFillsResponse() {
         // given
         byte[] responseBody = "{\"code\":\"0\"}".getBytes(StandardCharsets.UTF_8);
-        ExchangeTransport transport = request -> RawResponse.builder()
+        ExchangeHttpClient transport = request -> RawResponse.builder()
                 .status(201)
                 .headers(Map.of("X-Echo", List.of(request.getMethod())))
                 .body(responseBody)
@@ -340,7 +340,7 @@ class TransportContractTest {
     @Test
     void transportImplementationThrowsTransportException() {
         // given
-        ExchangeTransport transport = request -> {
+        ExchangeHttpClient transport = request -> {
             throw TransportException.of(new ConnectException("Connection refused"));
         };
 

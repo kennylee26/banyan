@@ -44,7 +44,7 @@ class DesignGapFixTest {
                 .respondOk("{\"code\":\"400001\"}");
 
         // 客户端级：code == 0 才成功 → 400001 失败
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
@@ -68,7 +68,7 @@ class DesignGapFixTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"400001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
@@ -85,7 +85,7 @@ class DesignGapFixTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"9001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .errorClassifier(response -> Failure.of(FailureCategory.BUSINESS, "9001", "客户端级"))
@@ -110,7 +110,7 @@ class DesignGapFixTest {
                 .respondOk("{\"code\":\"0\",\"data\":{\"orderNo\":\"X1\"}}")
                 .respondOk("{\"code\":\"0\",\"data\":{\"orderNo\":\"X2\"}}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
@@ -135,7 +135,7 @@ class DesignGapFixTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
         // given
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> request.query("sign", "client-level"))
@@ -160,7 +160,7 @@ class DesignGapFixTest {
                 .respond(200, Map.of(), "{\"code\":\"400001\"}");
         String[] seen = new String[2];
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .errorClassifier(response -> {
@@ -188,7 +188,7 @@ class DesignGapFixTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .successWhen(response -> "/checkToken".equals(response.path())
@@ -393,7 +393,7 @@ class DesignGapFixTest {
                 .respondOk("{\"code\":\"0\",\"data\":{\"orderNo\":\"X1\"}}");
         AtomicInteger codecCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .responseDecoder((view, shape, codec) -> {
@@ -462,7 +462,7 @@ class DesignGapFixTest {
         ScriptedTransport transport = new ScriptedTransport().respond(204, Map.of(), null);
         AtomicInteger decoderCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .responseDecoder((view, shape, codec) -> {
@@ -485,7 +485,7 @@ class DesignGapFixTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"orderNo\":\"X1\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .responseDecoder((view, shape, codec) -> null)
@@ -531,7 +531,7 @@ class DesignGapFixTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();

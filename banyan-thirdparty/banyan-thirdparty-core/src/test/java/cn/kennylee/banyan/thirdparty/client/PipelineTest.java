@@ -41,7 +41,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -60,7 +60,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -78,7 +78,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token-123", () -> {
@@ -100,7 +100,7 @@ class PipelineTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
         AtomicInteger tokenCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> {
@@ -125,7 +125,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> request.query("sign", "abc"))
@@ -144,7 +144,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> request.header("signature", "abc"))
@@ -163,7 +163,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> request.replaceBody("{\"data\":\"cipher\"}", "application/json"))
@@ -185,7 +185,7 @@ class PipelineTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
         MutableRequest[] seenBySigner = new MutableRequest[1];
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> {
@@ -210,7 +210,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -228,7 +228,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -248,7 +248,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -266,7 +266,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -286,7 +286,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
@@ -307,7 +307,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -325,7 +325,7 @@ class PipelineTest {
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"400001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .errorClassifier(response -> "400001".equals(response.json().path("code").asText())
@@ -349,7 +349,7 @@ class PipelineTest {
                 .respond(401, Map.of(), "unauthorized")
                 .respond(401, Map.of(), "unauthorized");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .errorClassifier(response -> response.status() == 401
@@ -370,7 +370,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"25801\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .errorClassifier(response -> "25801".equals(response.json().path("code").asText())
@@ -391,7 +391,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"9001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .errorClassifier(response -> "9001".equals(response.json().path("code").asText())
@@ -413,7 +413,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .errorClassifier(response -> null)
@@ -435,7 +435,7 @@ class PipelineTest {
                 .respond(200, Map.of("X-Trace", List.of("t1")), "{\"code\":\"1001\",\"msg\":\"失败\"}");
         String[] seen = new String[3];
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .errorClassifier(response -> {
@@ -463,7 +463,7 @@ class PipelineTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"0\",\"data\":{\"orderNo\":\"X1\"}}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
@@ -483,7 +483,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .responseDecoder((response, shape, codec) -> {
@@ -506,7 +506,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"orderNo\":\"X1\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -524,7 +524,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("[{\"orderNo\":\"X1\"},{\"orderNo\":\"X2\"}]");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -545,7 +545,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(200, Map.of(), "plain text");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -564,7 +564,7 @@ class PipelineTest {
         byte[] bytes = new byte[]{1, 2, 3};
         ScriptedTransport transport = new ScriptedTransport().respondBytes(200, bytes);
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -584,7 +584,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(204, Map.of(), null);
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -601,7 +601,7 @@ class PipelineTest {
     @Test
     void allReturnShapesCarrySnapshot() {
         // given
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport()
                         .respondOk("{\"orderNo\":\"X1\"}")
@@ -627,7 +627,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -646,7 +646,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> request.query("sign", "abc"))
@@ -668,7 +668,7 @@ class PipelineTest {
     @Test
     void clientNameEntersSnapshot() {
         // given
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{}"))
                 .build();
@@ -677,8 +677,8 @@ class PipelineTest {
         ExchangeResult<String> result = client.execute(HttpRequestSpec.get("/a"), String.class);
 
         // then
-        assertEquals("mixue", result.getSnapshot().getClientName());
-        assertEquals("mixue", client.name());
+        assertEquals("demo", result.getSnapshot().getClientName());
+        assertEquals("demo", client.name());
     }
 
     /** 表单请求体按表单编码发出。 */
@@ -687,7 +687,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -709,7 +709,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -729,7 +729,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -747,7 +747,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -765,7 +765,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -784,7 +784,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .connectTimeout(java.time.Duration.ofSeconds(3))
@@ -805,7 +805,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -823,7 +823,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondWithoutBody(200);
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -842,7 +842,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(200, Map.of(), "<html/>");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -861,7 +861,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -883,7 +883,7 @@ class PipelineTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.ConnectException("Connection refused"));
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -905,7 +905,7 @@ class PipelineTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"));
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -924,7 +924,7 @@ class PipelineTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();

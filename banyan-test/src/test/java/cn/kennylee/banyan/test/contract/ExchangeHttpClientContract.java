@@ -1,6 +1,6 @@
 package cn.kennylee.banyan.test.contract;
 
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
 import cn.kennylee.banyan.thirdparty.transport.RawRequest;
 import cn.kennylee.banyan.thirdparty.transport.RawResponse;
 import cn.kennylee.banyan.thirdparty.transport.TransportException;
@@ -41,14 +41,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author kennylee
  * @since 0.1.0
  */
-public abstract class ExchangeTransportContract {
+public abstract class ExchangeHttpClientContract {
 
     /**
      * 返回被测的传输实现。
      *
      * @return 传输实现
      */
-    protected abstract ExchangeTransport transport();
+    protected abstract ExchangeHttpClient transport();
 
     /**
      * 把相对路径映射成被测实现能访问的地址。
@@ -401,7 +401,7 @@ public abstract class ExchangeTransportContract {
     /** 传输接口只有一个发送方法。 */
     @Test
     void transportInterfaceHasSingleSendMethod() {
-        java.lang.reflect.Method[] methods = ExchangeTransport.class.getMethods();
+        java.lang.reflect.Method[] methods = ExchangeHttpClient.class.getMethods();
 
         assertEquals(1, methods.length);
         assertEquals("send", methods[0].getName());
@@ -412,7 +412,7 @@ public abstract class ExchangeTransportContract {
     /** 传输实现可以按待发请求发请求并填充原始响应。 */
     @Test
     void transportImplementationSendsAndFillsResponse() {
-        ExchangeTransport stub = request -> RawResponse.builder()
+        ExchangeHttpClient stub = request -> RawResponse.builder()
                 .status(201)
                 .headers(Map.of("X-Echo", List.of(request.getMethod())))
                 .body("{}".getBytes(StandardCharsets.UTF_8))
@@ -430,7 +430,7 @@ public abstract class ExchangeTransportContract {
     /** 传输实现失败时抛传输异常。 */
     @Test
     void transportImplementationThrowsTransportException() {
-        ExchangeTransport stub = request -> {
+        ExchangeHttpClient stub = request -> {
             throw TransportException.of(new ConnectException("Connection refused"));
         };
 

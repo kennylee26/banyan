@@ -78,7 +78,7 @@ class ExchangeLogCorrelationTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .respondOk("{\"code\":\"0\"}");
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -109,7 +109,7 @@ class ExchangeLogCorrelationTest {
                 .execute(HttpRequestSpec.get("/orders"), String.class);
 
         // then
-        assertTrue(logger.summary().contains("mixue"));
+        assertTrue(logger.summary().contains("demo"));
     }
 
     /** 日志坐标：客户端配置值。 */
@@ -117,18 +117,18 @@ class ExchangeLogCorrelationTest {
     void logCoordinateFromClientConfig() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{\"code\":\"0\"}"))
                 .logger(logger)
-                .logCoordinate("[WYM-3-MIXUE-00101]")
+                .logCoordinate("[DEMO-ORDER-001]")
                 .build();
 
         // when
         client.execute(HttpRequestSpec.get("/orders"), String.class);
 
         // then
-        assertTrue(logger.summary().contains("[WYM-3-MIXUE-00101]"));
+        assertTrue(logger.summary().contains("[DEMO-ORDER-001]"));
     }
 
     /** 日志坐标：单次覆盖优先于客户端配置。 */
@@ -136,7 +136,7 @@ class ExchangeLogCorrelationTest {
     void perCallOverrideWinsOverClientConfig() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport()
                         .respondOk("{\"code\":\"0\"}")
@@ -168,7 +168,7 @@ class ExchangeLogCorrelationTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -201,7 +201,7 @@ class ExchangeLogCorrelationTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .respondOk("{\"code\":\"0\"}");
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -227,7 +227,7 @@ class ExchangeLogCorrelationTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .respondOk("{\"code\":\"0\"}");
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -281,7 +281,7 @@ class ExchangeLogCorrelationTest {
 
     private static ThirdPartyClient client(ScriptedTransport transport,
                                            CollectingLogger logger) {
-        return TestClients.builder("mixue")
+        return TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)

@@ -1,7 +1,7 @@
 package cn.kennylee.banyan.test.contract;
 
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
-import cn.kennylee.banyan.thirdparty.transport.JdkHttpClientTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
+import cn.kennylee.banyan.thirdparty.transport.JdkExchangeHttpClient;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 
@@ -13,13 +13,13 @@ import java.io.IOException;
  * @author kennylee
  * @since 0.1.0
  */
-class JdkTransportContractTest extends ExchangeTransportContract {
+class JdkTransportContractTest extends ExchangeHttpClientContract {
 
     /** 本地 HTTP 服务。 */
     private static ContractHttpServer server;
 
     /** 被测传输。 */
-    private static final JdkHttpClientTransport TRANSPORT = new JdkHttpClientTransport();
+    private static final JdkExchangeHttpClient TRANSPORT = new JdkExchangeHttpClient();
 
     /**
      * 启动本地服务。
@@ -40,7 +40,7 @@ class JdkTransportContractTest extends ExchangeTransportContract {
     }
 
     @Override
-    protected ExchangeTransport transport() {
+    protected ExchangeHttpClient transport() {
         return TRANSPORT;
     }
 

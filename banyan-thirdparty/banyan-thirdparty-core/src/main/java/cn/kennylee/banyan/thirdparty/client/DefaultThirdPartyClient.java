@@ -24,8 +24,8 @@ import cn.kennylee.banyan.thirdparty.retry.RetryOperation;
 import cn.kennylee.banyan.thirdparty.retry.RetrySettings;
 import cn.kennylee.banyan.thirdparty.retry.RetryStrategy;
 import cn.kennylee.banyan.thirdparty.retry.SimpleRetryStrategy;
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
-import cn.kennylee.banyan.thirdparty.transport.JdkHttpClientTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
+import cn.kennylee.banyan.thirdparty.transport.JdkExchangeHttpClient;
 import cn.kennylee.banyan.thirdparty.transport.RawRequest;
 import cn.kennylee.banyan.thirdparty.transport.RawResponse;
 import cn.kennylee.banyan.thirdparty.transport.TransportException;
@@ -72,7 +72,7 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
     private final ClientHooks hooks;
 
     /** 传输实现。 */
-    private final ExchangeTransport transport;
+    private final ExchangeHttpClient transport;
 
     /** 重试策略。 */
     private final RetryStrategy<ExchangeResult<?>> retryStrategy;
@@ -90,7 +90,7 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
         this.hooks = definition.getHooks();
         // 未提供传输实现时用核心模块的默认 JDK 传输
         this.transport = definition.getTransport() == null
-                ? new JdkHttpClientTransport()
+                ? new JdkExchangeHttpClient()
                 : definition.getTransport();
         this.retryStrategy = castStrategy(definition.getRetryStrategy());
         this.logging = new ExchangeLogging(definition.getLogOptions(), definition.getLogger());

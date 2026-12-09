@@ -163,7 +163,7 @@ class ThirdPartyPropertiesTest {
                     ThirdPartyClientFactory factory = context.getBean(ThirdPartyClientFactory.class);
                     java.util.concurrent.atomic.AtomicReference<Duration> seenTimeout =
                             new java.util.concurrent.atomic.AtomicReference<>();
-                    var client = factory.builder("mixue")
+                    var client = factory.builder("demo")
                             .baseUrl("https://api.example.com")
                             .transport(request -> {
                                 seenTimeout.set(request.getReadTimeout());
@@ -192,7 +192,7 @@ class ThirdPartyPropertiesTest {
                     ThirdPartyClientFactory factory = context.getBean(ThirdPartyClientFactory.class);
                     java.util.concurrent.atomic.AtomicReference<Duration> seenTimeout =
                             new java.util.concurrent.atomic.AtomicReference<>();
-                    var client = factory.builder("mixue")
+                    var client = factory.builder("demo")
                             .baseUrl("https://api.example.com")
                             .readTimeout(Duration.ofSeconds(2))
                             .transport(request -> {

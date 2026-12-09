@@ -27,7 +27,7 @@ import java.util.Map;
  * @author kennylee
  * @since 0.1.0
  */
-public final class JdkHttpClientTransport implements ExchangeTransport {
+public final class JdkExchangeHttpClient implements ExchangeHttpClient {
 
     /** 默认连接超时。 */
     private static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(3);
@@ -44,7 +44,7 @@ public final class JdkHttpClientTransport implements ExchangeTransport {
     /**
      * 构造默认传输：连接超时 3 秒、HTTP/2、跟随重定向。
      */
-    public JdkHttpClientTransport() {
+    public JdkExchangeHttpClient() {
         this(DEFAULT_CONNECT_TIMEOUT, HttpClientVersion.HTTP_2, HttpClientCache.DEFAULT_LIMIT);
     }
 
@@ -55,7 +55,7 @@ public final class JdkHttpClientTransport implements ExchangeTransport {
      * @param version        HTTP 版本，非空
      * @param cacheLimit     底层客户端缓存上限
      */
-    public JdkHttpClientTransport(Duration connectTimeout, HttpClientVersion version, int cacheLimit) {
+    public JdkExchangeHttpClient(Duration connectTimeout, HttpClientVersion version, int cacheLimit) {
         this.connectTimeout = connectTimeout;
         this.version = version;
         this.cache = new HttpClientCache(cacheLimit);
@@ -67,8 +67,8 @@ public final class JdkHttpClientTransport implements ExchangeTransport {
      * @param connectTimeout 连接超时，非空
      * @return 传输实例
      */
-    public static JdkHttpClientTransport withConnectTimeout(Duration connectTimeout) {
-        return new JdkHttpClientTransport(connectTimeout, HttpClientVersion.HTTP_2,
+    public static JdkExchangeHttpClient withConnectTimeout(Duration connectTimeout) {
+        return new JdkExchangeHttpClient(connectTimeout, HttpClientVersion.HTTP_2,
                 HttpClientCache.DEFAULT_LIMIT);
     }
 
@@ -78,8 +78,8 @@ public final class JdkHttpClientTransport implements ExchangeTransport {
      * @param version HTTP 版本，非空
      * @return 传输实例
      */
-    public static JdkHttpClientTransport withVersion(HttpClientVersion version) {
-        return new JdkHttpClientTransport(DEFAULT_CONNECT_TIMEOUT, version,
+    public static JdkExchangeHttpClient withVersion(HttpClientVersion version) {
+        return new JdkExchangeHttpClient(DEFAULT_CONNECT_TIMEOUT, version,
                 HttpClientCache.DEFAULT_LIMIT);
     }
 

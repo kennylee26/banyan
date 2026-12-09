@@ -271,7 +271,7 @@ class RetryBudgetTest {
                 .failWith(new HttpTimeoutException("timeout"))
                 .failWith(new HttpTimeoutException("timeout"));
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(RetrySettings.defaults().maxAttempts(2))
@@ -286,7 +286,7 @@ class RetryBudgetTest {
     }
 
     private static ThirdPartyClient authClient(ScriptedTransport transport, RetrySettings settings) {
-        return TestClients.builder("mixue")
+        return TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> {

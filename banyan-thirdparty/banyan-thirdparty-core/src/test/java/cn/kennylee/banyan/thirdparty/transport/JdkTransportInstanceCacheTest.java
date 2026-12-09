@@ -121,8 +121,8 @@ class JdkTransportInstanceCacheTest {
     @Test
     void eachTransportHasItsOwnCache() {
         // given
-        JdkHttpClientTransport first = new JdkHttpClientTransport();
-        JdkHttpClientTransport second = new JdkHttpClientTransport();
+        JdkExchangeHttpClient first = new JdkExchangeHttpClient();
+        JdkExchangeHttpClient second = new JdkExchangeHttpClient();
 
         // when
         assertNotSame(first.cache(), second.cache());
@@ -178,8 +178,8 @@ class JdkTransportInstanceCacheTest {
     @Test
     void explicitTransportDoesNotShareCache() {
         // given
-        JdkHttpClientTransport explicit = JdkHttpClientTransport.withConnectTimeout(Duration.ofSeconds(9));
-        JdkHttpClientTransport other = JdkHttpClientTransport.withConnectTimeout(Duration.ofSeconds(9));
+        JdkExchangeHttpClient explicit = JdkExchangeHttpClient.withConnectTimeout(Duration.ofSeconds(9));
+        JdkExchangeHttpClient other = JdkExchangeHttpClient.withConnectTimeout(Duration.ofSeconds(9));
 
         // when
         assertNotSame(explicit, other);

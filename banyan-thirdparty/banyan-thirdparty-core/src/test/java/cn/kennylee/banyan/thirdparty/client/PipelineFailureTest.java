@@ -36,7 +36,7 @@ class PipelineFailureTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
         MutableRequest[] seenBySigner = new MutableRequest[1];
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> {
@@ -65,7 +65,7 @@ class PipelineFailureTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> {
@@ -94,7 +94,7 @@ class PipelineFailureTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
         AtomicInteger signerCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> {
@@ -118,7 +118,7 @@ class PipelineFailureTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> {
@@ -146,7 +146,7 @@ class PipelineFailureTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
         AtomicInteger tokenCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> {
@@ -172,7 +172,7 @@ class PipelineFailureTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> {
@@ -197,7 +197,7 @@ class PipelineFailureTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> {
@@ -225,7 +225,7 @@ class PipelineFailureTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"400001\"}");
         AtomicInteger evictCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> evictCalls.incrementAndGet())
@@ -251,7 +251,7 @@ class PipelineFailureTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token-123", () -> {
@@ -272,7 +272,7 @@ class PipelineFailureTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> {
@@ -298,7 +298,7 @@ class PipelineFailureTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "secret-token", () -> {
@@ -324,7 +324,7 @@ class PipelineFailureTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> {
@@ -349,7 +349,7 @@ class PipelineFailureTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
         AtomicInteger evictCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> {
@@ -373,7 +373,7 @@ class PipelineFailureTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{}");
         IllegalStateException cause = new IllegalStateException("签名密钥缺失");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> {

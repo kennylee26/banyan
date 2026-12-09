@@ -11,7 +11,7 @@ import cn.kennylee.banyan.thirdparty.log.ExchangeLogOptions;
 import cn.kennylee.banyan.thirdparty.log.ExchangeLogger;
 import cn.kennylee.banyan.thirdparty.retry.RetrySettings;
 import cn.kennylee.banyan.thirdparty.retry.RetryStrategy;
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
 
 import java.time.Duration;
 import java.util.Objects;
@@ -75,7 +75,7 @@ public final class ThirdPartyClientBuilder {
     private RetryStrategy<?> retryStrategy;
 
     /** 传输实现；为 null 时用默认传输。 */
-    private ExchangeTransport transport;
+    private ExchangeHttpClient transport;
 
     /** 客户端级降级。 */
     private Fallback fallback;
@@ -252,7 +252,7 @@ public final class ThirdPartyClientBuilder {
      * @param transport 传输实现
      * @return 本构建器
      */
-    public ThirdPartyClientBuilder transport(ExchangeTransport transport) {
+    public ThirdPartyClientBuilder transport(ExchangeHttpClient transport) {
         this.transport = transport;
         return this;
     }
@@ -430,7 +430,7 @@ public final class ThirdPartyClientBuilder {
      * @param transport 默认传输实现
      * @return 本构建器
      */
-    public ThirdPartyClientBuilder defaultTransport(ExchangeTransport transport) {
+    public ThirdPartyClientBuilder defaultTransport(ExchangeHttpClient transport) {
         this.transport = transport;
         return this;
     }

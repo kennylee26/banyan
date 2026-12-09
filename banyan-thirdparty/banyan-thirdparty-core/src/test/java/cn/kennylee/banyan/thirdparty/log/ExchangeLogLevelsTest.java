@@ -129,7 +129,7 @@ class ExchangeLogLevelsTest {
         // then
         String summary = logger.summary();
         assertTrue(summary.contains("exchangeId="));
-        assertTrue(summary.contains("mixue"));
+        assertTrue(summary.contains("demo"));
         assertTrue(summary.contains("GET"));
         assertTrue(summary.contains("https://api.example.com/orders"));
         assertTrue(summary.contains("200"));
@@ -162,7 +162,7 @@ class ExchangeLogLevelsTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -194,7 +194,7 @@ class ExchangeLogLevelsTest {
         // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\",\"msg\":\"余额不足\"}");
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -231,7 +231,7 @@ class ExchangeLogLevelsTest {
     void degradedSummaryMarksDegraded() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respond(500, Map.of(), "boom"))
                 .logger(logger)
@@ -286,7 +286,7 @@ class ExchangeLogLevelsTest {
 
     private static ThirdPartyClient client(ScriptedTransport transport, CollectingLogger logger,
                                            ExchangeLogOptions options) {
-        return TestClients.builder("mixue")
+        return TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)

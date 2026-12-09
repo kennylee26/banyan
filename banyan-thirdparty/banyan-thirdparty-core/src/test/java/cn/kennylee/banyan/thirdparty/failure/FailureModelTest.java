@@ -113,7 +113,7 @@ class FailureModelTest {
     @Test
     void serverSideFailureThrowsServerException() {
         // given
-        ThirdPartyException exception = ThirdPartyException.ofServer("mixue",
+        ThirdPartyException exception = ThirdPartyException.ofServer("demo",
                 Failure.of(FailureCategory.HTTP_STATUS, "500", "server error"));
 
         // when
@@ -125,7 +125,7 @@ class FailureModelTest {
     @Test
     void businessFailureThrowsBusinessException() {
         // given
-        ThirdPartyException exception = ThirdPartyException.ofBusiness("mixue",
+        ThirdPartyException exception = ThirdPartyException.ofBusiness("demo",
                 Failure.of(FailureCategory.BUSINESS, "1001", "失败"));
 
         // when
@@ -156,7 +156,7 @@ class FailureModelTest {
     void exceptionExposesFailureAndRetryableFlag() {
         // given
         Failure failure = Failure.of(FailureCategory.TIMEOUT);
-        ThirdPartyException exception = ThirdPartyException.ofServer("mixue", failure);
+        ThirdPartyException exception = ThirdPartyException.ofServer("demo", failure);
 
         // when
         assertSame(failure, exception.getFailure());
@@ -169,14 +169,14 @@ class FailureModelTest {
     @Test
     void exceptionMessageContainsSummary() {
         // given
-        ThirdPartyException exception = ThirdPartyException.ofBusiness("mixue",
+        ThirdPartyException exception = ThirdPartyException.ofBusiness("demo",
                 Failure.of(FailureCategory.BUSINESS, "1001", "余额不足"));
 
         // when
         String message = exception.getMessage();
 
         // then
-        assertTrue(message.contains("mixue"));
+        assertTrue(message.contains("demo"));
         assertTrue(message.contains("1001"));
         assertTrue(message.contains("余额不足"));
     }
@@ -185,7 +185,7 @@ class FailureModelTest {
     @Test
     void exceptionMessageAndToStringExcludePayload() {
         // given
-        ThirdPartyException exception = ThirdPartyException.ofBusiness("mixue",
+        ThirdPartyException exception = ThirdPartyException.ofBusiness("demo",
                 Failure.of(FailureCategory.BUSINESS, "1001", "余额不足"));
         exception.withSummary("POST", "https://api.example.com/orders", 200, 2, 35L);
 
@@ -204,7 +204,7 @@ class FailureModelTest {
     @Test
     void summaryEntersExceptionMessage() {
         // given
-        ThirdPartyException exception = ThirdPartyException.ofBusiness("mixue",
+        ThirdPartyException exception = ThirdPartyException.ofBusiness("demo",
                 Failure.of(FailureCategory.BUSINESS, "1001", "余额不足"));
         exception.withSummary("POST", "https://api.example.com/orders", 200, 2, 35L);
 
@@ -223,7 +223,7 @@ class FailureModelTest {
     @Test
     void retryableFlagCanBeSet() {
         // given
-        ThirdPartyException exception = ThirdPartyException.ofServer("mixue",
+        ThirdPartyException exception = ThirdPartyException.ofServer("demo",
                 Failure.of(FailureCategory.TIMEOUT));
 
         // when
@@ -237,7 +237,7 @@ class FailureModelTest {
         // given
         RuntimeException cause = new RuntimeException("socket closed");
 
-        ThirdPartyException exception = ThirdPartyException.ofServer("mixue",
+        ThirdPartyException exception = ThirdPartyException.ofServer("demo",
                 Failure.of(FailureCategory.TRANSPORT), cause);
 
         // when

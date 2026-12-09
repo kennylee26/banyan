@@ -27,7 +27,7 @@ class ExchangeLogSanitizeTest {
     void maskedHeadersAreReplaced() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{\"code\":\"0\"}"))
                 .logger(logger)
@@ -54,7 +54,7 @@ class ExchangeLogSanitizeTest {
     void rawSensitiveValueNeverAppearsAtAnyLevel() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{\"code\":\"0\"}"))
                 .logger(logger)
@@ -82,7 +82,7 @@ class ExchangeLogSanitizeTest {
         CollectingLogger logger = new CollectingLogger();
         LoggingOptions logging = new LoggingOptions();
         logging.setIgnoredHeaders(List.of("X-Internal"));
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{\"code\":\"0\"}"))
                 .logger(logger)
@@ -107,7 +107,7 @@ class ExchangeLogSanitizeTest {
     void maskingIgnoresHeaderNameCase() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{\"code\":\"0\"}"))
                 .logger(logger)
@@ -133,7 +133,7 @@ class ExchangeLogSanitizeTest {
         CollectingLogger logger = new CollectingLogger();
         LoggingOptions logging = new LoggingOptions();
         logging.setMaskSensitive(false);
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{\"code\":\"0\"}"))
                 .logger(logger)
@@ -160,7 +160,7 @@ class ExchangeLogSanitizeTest {
         LoggingOptions logging = new LoggingOptions();
         logging.setMaxBodyLength(10);
         String longBody = "x".repeat(100);
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respond(200, Map.of(), longBody))
                 .logger(logger)
@@ -185,7 +185,7 @@ class ExchangeLogSanitizeTest {
     void shortBodyIsPrintedWhole() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{\"code\":\"0\"}"))
                 .logger(logger)
@@ -204,7 +204,7 @@ class ExchangeLogSanitizeTest {
     void emptyBodyDoesNotThrow() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respond(204, Map.of(), null))
                 .logger(logger)
@@ -222,7 +222,7 @@ class ExchangeLogSanitizeTest {
     void responseHeadersAreAlsoMasked() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respond(200,
                         Map.of("Set-Cookie", List.of("sid=secret")), "{}"))
@@ -250,7 +250,7 @@ class ExchangeLogSanitizeTest {
         LoggingOptions logging = new LoggingOptions();
         logging.setMaxBodyLength(10);
         String longBody = "y".repeat(100);
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respond(200, Map.of(), longBody))
                 .logger(logger)

@@ -76,7 +76,7 @@ class RetryStrategyTest {
             }
         };
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retryStrategy(custom)
@@ -108,7 +108,7 @@ class RetryStrategyTest {
             }
         };
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
@@ -149,7 +149,7 @@ class RetryStrategyTest {
             }
         };
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(RetrySettings.defaults().maxAttempts(2))
@@ -189,7 +189,7 @@ class RetryStrategyTest {
             }
         };
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(RetrySettings.defaults().maxAttempts(1).maxAuthRetries(0))
@@ -212,7 +212,7 @@ class RetryStrategyTest {
 
         RetryStrategy custom = RetryOperation::attempt;
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
@@ -246,7 +246,7 @@ class RetryStrategyTest {
             }
         };
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(RetrySettings.defaults().maxAttempts(2))
@@ -275,7 +275,7 @@ class RetryStrategyTest {
             return operation.attempt();
         };
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(RetrySettings.defaults().maxAttempts(3).maxAuthRetries(2))
@@ -301,7 +301,7 @@ class RetryStrategyTest {
             return operation.attempt();
         };
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(RetrySettings.defaults().maxAttempts(5))
@@ -327,7 +327,7 @@ class RetryStrategyTest {
             return operation.attempt();
         };
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(RetrySettings.defaults().maxAttempts(2))
@@ -360,7 +360,7 @@ class RetryStrategyTest {
             }
         };
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> {

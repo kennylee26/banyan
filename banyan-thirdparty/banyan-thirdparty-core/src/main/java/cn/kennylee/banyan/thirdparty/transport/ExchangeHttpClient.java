@@ -15,7 +15,7 @@ package cn.kennylee.banyan.thirdparty.transport;
  * @since 0.1.0
  */
 @FunctionalInterface
-public interface ExchangeTransport {
+public interface ExchangeHttpClient {
 
     /**
      * 发送一次请求并取回原始响应。

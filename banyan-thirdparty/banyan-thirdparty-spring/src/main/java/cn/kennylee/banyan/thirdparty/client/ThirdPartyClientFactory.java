@@ -11,7 +11,7 @@ import cn.kennylee.banyan.thirdparty.json.ThirdPartyJsonCodec;
 import cn.kennylee.banyan.thirdparty.log.ExchangeLogOptions;
 import cn.kennylee.banyan.thirdparty.log.ExchangeLogger;
 import cn.kennylee.banyan.thirdparty.retry.RetryStrategy;
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
 import java.util.Set;
 
 /**
@@ -28,7 +28,7 @@ public class ThirdPartyClientFactory {
     private final ThirdPartyProperties properties;
 
     /** 默认传输。 */
-    private final ExchangeTransport transport;
+    private final ExchangeHttpClient transport;
 
     /** 默认重试策略。 */
     private final RetryStrategy<?> retryStrategy;
@@ -51,7 +51,7 @@ public class ThirdPartyClientFactory {
      * @param logger        默认日志输出，非空
      * @param jsonCodec     默认 JSON 编解码，非空
      */
-    public ThirdPartyClientFactory(ThirdPartyProperties properties, ExchangeTransport transport,
+    public ThirdPartyClientFactory(ThirdPartyProperties properties, ExchangeHttpClient transport,
                                    RetryStrategy<?> retryStrategy, ExchangeLogger logger,
                                    ThirdPartyJsonCodec jsonCodec) {
         this(properties, transport, retryStrategy, logger, jsonCodec, null);
@@ -67,7 +67,7 @@ public class ThirdPartyClientFactory {
      * @param jsonCodec           默认 JSON 编解码，非空
      * @param applicationFallback 应用级降级策略；为 null 时应用级降级不生效
      */
-    public ThirdPartyClientFactory(ThirdPartyProperties properties, ExchangeTransport transport,
+    public ThirdPartyClientFactory(ThirdPartyProperties properties, ExchangeHttpClient transport,
                                    RetryStrategy<?> retryStrategy, ExchangeLogger logger,
                                    ThirdPartyJsonCodec jsonCodec, ThirdPartyFallback applicationFallback) {
         this.properties = properties;

@@ -32,7 +32,7 @@ class FallbackContextTest {
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
         AtomicReference<FailureContext> seen = new AtomicReference<>();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> {
@@ -47,7 +47,7 @@ class FallbackContextTest {
         // then
         FailureContext context = seen.get();
         assertNotNull(context);
-        assertEquals("mixue", context.getClientName());
+        assertEquals("demo", context.getClientName());
         assertEquals("/orders", context.getSpec().path());
         assertEquals(String.class, context.getTargetType());
         assertEquals(FailureCategory.HTTP_STATUS, context.getFailure().getCategory());
@@ -63,7 +63,7 @@ class FallbackContextTest {
                 .respond(500, Map.of(), "boom")
                 .respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> "/orders".equals(ctx.getSpec().path()) ? "degraded" : null)
@@ -84,7 +84,7 @@ class FallbackContextTest {
                 .respond(500, Map.of(), "boom")
                 .failWith(new java.net.http.HttpTimeoutException("timeout"));
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> ctx.getFailure().getCategory() == FailureCategory.TIMEOUT
@@ -108,7 +108,7 @@ class FallbackContextTest {
                 .respond(500, Map.of(), "boom")
                 .respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> String.class.equals(ctx.getTargetType()) ? "text" : null)
@@ -129,7 +129,7 @@ class FallbackContextTest {
                 .respond(500, Map.of(), "boom");
         AtomicReference<FailureContext> seen = new AtomicReference<>();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(cn.kennylee.banyan.thirdparty.retry.RetrySettings.defaults()
@@ -155,7 +155,7 @@ class FallbackContextTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> null)
@@ -177,7 +177,7 @@ class FallbackContextTest {
         AtomicReference<FailureContext> seen = new AtomicReference<>();
         HttpRequestSpec spec = HttpRequestSpec.get("/orders");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> {
@@ -202,7 +202,7 @@ class FallbackContextTest {
                 .respond(500, Map.of(), "boom");
         AtomicReference<FailureContext> seen = new AtomicReference<>();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> {
@@ -231,7 +231,7 @@ class FallbackContextTest {
                 .respond(500, Map.of(), "boom");
         java.util.List<Class<?>> types = new java.util.ArrayList<>();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> {

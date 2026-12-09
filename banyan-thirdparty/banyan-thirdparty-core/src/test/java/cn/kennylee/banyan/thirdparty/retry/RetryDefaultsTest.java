@@ -192,7 +192,7 @@ class RetryDefaultsTest {
     @Test
     void nonRetryableFailureStopsRetry() {
         // given
-        ThirdPartyException failure = ThirdPartyException.ofServer("mixue",
+        ThirdPartyException failure = ThirdPartyException.ofServer("demo",
                 Failure.of(FailureCategory.TIMEOUT), new HttpTimeoutException("timeout"));
         RetrySettings settings = RetrySettings.defaults().maxAttempts(3);
 
@@ -238,6 +238,6 @@ class RetryDefaultsTest {
     }
 
     private static ThirdPartyException retryable(Failure failure) {
-        return ThirdPartyException.ofServer("mixue", failure, null).asRetryable();
+        return ThirdPartyException.ofServer("demo", failure, null).asRetryable();
     }
 }

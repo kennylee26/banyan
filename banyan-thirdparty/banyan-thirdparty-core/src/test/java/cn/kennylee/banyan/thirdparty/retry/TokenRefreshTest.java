@@ -54,7 +54,7 @@ class TokenRefreshTest {
                 .respondOk("{\"code\":\"0\"}");
         AtomicInteger tokenVersion = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token-" + tokenVersion.incrementAndGet(), () -> {
@@ -83,7 +83,7 @@ class TokenRefreshTest {
                 .respondOk("{\"code\":\"0\"}");
         AtomicInteger evictCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> evictCalls.incrementAndGet())
@@ -109,7 +109,7 @@ class TokenRefreshTest {
                 .respondOk("{\"code\":\"1001\"}");
         AtomicInteger evictCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> evictCalls.incrementAndGet())
@@ -134,7 +134,7 @@ class TokenRefreshTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"400001\"}");
         AtomicInteger evictCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> evictCalls.incrementAndGet())
@@ -159,7 +159,7 @@ class TokenRefreshTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token-123", () -> {
@@ -184,7 +184,7 @@ class TokenRefreshTest {
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> {
@@ -214,7 +214,7 @@ class TokenRefreshTest {
         AtomicInteger evictCalls = new AtomicInteger();
         List<String> evictLog = new ArrayList<>();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> {
@@ -239,7 +239,7 @@ class TokenRefreshTest {
     }
 
     private static ThirdPartyClient authClient(ScriptedTransport transport, AtomicInteger evictCalls) {
-        return TestClients.builder("mixue")
+        return TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> evictCalls.incrementAndGet())

@@ -2,7 +2,7 @@ package cn.kennylee.banyan.thirdparty.autoconfigure;
 
 import cn.kennylee.banyan.thirdparty.client.ThirdPartyClientFactory;
 import cn.kennylee.banyan.thirdparty.json.ThirdPartyJsonCodec;
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -46,7 +46,7 @@ class ThirdPartyMissingClassAutoConfigurationTest {
 
                     // then
                     assertThat(context).hasNotFailed();
-                    assertThat(context).doesNotHaveBean(ExchangeTransport.class);
+                    assertThat(context).doesNotHaveBean(ExchangeHttpClient.class);
                 });
     }
 

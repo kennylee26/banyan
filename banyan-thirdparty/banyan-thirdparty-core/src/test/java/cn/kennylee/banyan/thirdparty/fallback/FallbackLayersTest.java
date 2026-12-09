@@ -27,7 +27,7 @@ class FallbackLayersTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -45,7 +45,7 @@ class FallbackLayersTest {
                 .respond(500, java.util.Map.of(), "boom")
                 .respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .build();
@@ -72,7 +72,7 @@ class FallbackLayersTest {
                 .respond(500, java.util.Map.of(), "boom")
                 .respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> "client-level")
@@ -93,7 +93,7 @@ class FallbackLayersTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> "client-level")
@@ -115,7 +115,7 @@ class FallbackLayersTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"));
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> "client-level")
@@ -137,7 +137,7 @@ class FallbackLayersTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> "client-level")
@@ -155,7 +155,7 @@ class FallbackLayersTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .applicationFallback(ctx -> "app-level")
@@ -174,7 +174,7 @@ class FallbackLayersTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .applicationFallback(ctx -> "app-level")
@@ -196,7 +196,7 @@ class FallbackLayersTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .applicationFallback(ctx -> "app-level")
@@ -218,7 +218,7 @@ class FallbackLayersTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .applicationFallback(ctx -> "app-level")
@@ -240,16 +240,16 @@ class FallbackLayersTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
-                .applicationFallback(ctx -> "mixue".equals(ctx.getClientName())
-                        ? "for-mixue" : null)
+                .applicationFallback(ctx -> "demo".equals(ctx.getClientName())
+                        ? "for-demo" : null)
                 .applicationFallbackEnabled(true)
                 .build();
 
         // when
-        assertEquals("for-mixue",
+        assertEquals("for-demo",
                 client.execute(HttpRequestSpec.get("/orders"), String.class).getData());
     }
 
@@ -260,7 +260,7 @@ class FallbackLayersTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .respond(500, java.util.Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .applicationFallback(ctx -> null)
@@ -278,7 +278,7 @@ class FallbackLayersTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(ctx -> "degraded")

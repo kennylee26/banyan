@@ -7,7 +7,7 @@ import cn.kennylee.banyan.thirdparty.log.ExchangeLogOptions;
 import cn.kennylee.banyan.thirdparty.log.ExchangeLogger;
 import cn.kennylee.banyan.thirdparty.retry.RetrySettings;
 import cn.kennylee.banyan.thirdparty.retry.RetryStrategy;
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
 
 import java.time.Duration;
 
@@ -44,7 +44,7 @@ final class ClientDefinition {
     private final RetryStrategy<?> retryStrategy;
 
     /** 传输实现；为 null 时用默认传输。 */
-    private final ExchangeTransport transport;
+    private final ExchangeHttpClient transport;
 
     /** 客户端级降级。 */
     private final Fallback fallback;
@@ -75,7 +75,7 @@ final class ClientDefinition {
 
     ClientDefinition(String name, String baseUrl, String logCoordinate, Duration connectTimeout,
                      Duration readTimeout, ClientHooks hooks, RetrySettings retrySettings,
-                     RetryStrategy<?> retryStrategy, ExchangeTransport transport, Fallback fallback,
+                     RetryStrategy<?> retryStrategy, ExchangeHttpClient transport, Fallback fallback,
                      Fallback applicationFallback, boolean applicationFallbackEnabled,
                      ExchangeLogOptions logOptions, ExchangeLogger logger, int snapshotBodyLimit,
                      JsonOptions jsonOptions, String jsonContentType, ThirdPartyJsonCodec jsonCodec) {
@@ -131,7 +131,7 @@ final class ClientDefinition {
         return retryStrategy;
     }
 
-    ExchangeTransport getTransport() {
+    ExchangeHttpClient getTransport() {
         return transport;
     }
 

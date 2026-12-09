@@ -42,7 +42,7 @@ class RetryRequestFreshnessTest {
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token", () -> {
@@ -78,7 +78,7 @@ class RetryRequestFreshnessTest {
         AtomicInteger tokenVersion = new AtomicInteger();
         List<String> tokensSeenBySigner = new ArrayList<>();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token-" + tokenVersion.incrementAndGet(), () -> {
@@ -111,7 +111,7 @@ class RetryRequestFreshnessTest {
                 .respondOk("{\"code\":\"0\"}");
         AtomicInteger tick = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> request.query("timestamp", "t" + tick.incrementAndGet()))
@@ -137,7 +137,7 @@ class RetryRequestFreshnessTest {
                 .respondOk("{\"code\":\"0\"}");
         List<MutableRequest> seenBySigner = new ArrayList<>();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> {
@@ -166,7 +166,7 @@ class RetryRequestFreshnessTest {
                 .respondOk("{\"code\":\"0\"}");
         List<Map<String, Object>> paramsSeenBySigner = new ArrayList<>();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> {
@@ -195,7 +195,7 @@ class RetryRequestFreshnessTest {
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 // 无条件追加，不做 containsKey 判断
@@ -221,7 +221,7 @@ class RetryRequestFreshnessTest {
                 .respondOk("{\"code\":\"0\"}");
         AtomicInteger round = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> request.replaceBody(
@@ -250,7 +250,7 @@ class RetryRequestFreshnessTest {
                 .respondOk("{\"code\":\"0\"}");
         AtomicInteger tokenVersion = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .tokenSupplier(() -> "token-" + tokenVersion.incrementAndGet(), () -> {
@@ -279,7 +279,7 @@ class RetryRequestFreshnessTest {
                 .respondOk("{\"code\":\"0\"}");
         List<Map<String, Object>> signerSaw = new ArrayList<>();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> {
@@ -311,7 +311,7 @@ class RetryRequestFreshnessTest {
                 .respondOk("{\"code\":\"400001\"}")
                 .respondOk("{\"code\":\"0\",\"data\":\"second\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> request.query("sign", "abc"))
@@ -338,7 +338,7 @@ class RetryRequestFreshnessTest {
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\"}");
         AtomicInteger signerCalls = new AtomicInteger();
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> {
@@ -366,7 +366,7 @@ class RetryRequestFreshnessTest {
                 .respondOk("{\"code\":\"0\"}");
         HttpRequestSpec spec = HttpRequestSpec.get("/orders").query("page", 1);
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .requestSigner(request -> request.query("sign", "abc"))

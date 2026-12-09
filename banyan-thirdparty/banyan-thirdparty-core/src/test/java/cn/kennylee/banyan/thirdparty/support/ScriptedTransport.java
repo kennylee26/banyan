@@ -1,6 +1,6 @@
 package cn.kennylee.banyan.thirdparty.support;
 
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
 import cn.kennylee.banyan.thirdparty.transport.RawRequest;
 import cn.kennylee.banyan.thirdparty.transport.RawResponse;
 import cn.kennylee.banyan.thirdparty.transport.TransportException;
@@ -20,7 +20,7 @@ import java.util.function.Consumer;
  * @author kennylee
  * @since 0.1.0
  */
-public final class ScriptedTransport implements ExchangeTransport {
+public final class ScriptedTransport implements ExchangeHttpClient {
 
     /** 按调用序号排列的应答脚本。 */
     private final List<Step> steps = new ArrayList<>();

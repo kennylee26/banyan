@@ -30,7 +30,7 @@ class FallbackDefaultsTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .applicationFallback(ctx -> "app-level")
@@ -47,7 +47,7 @@ class FallbackDefaultsTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .applicationFallback(ctx -> "app-level")
@@ -65,7 +65,7 @@ class FallbackDefaultsTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .applicationFallback(ctx -> "app-level")
@@ -84,7 +84,7 @@ class FallbackDefaultsTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .applicationFallback(ctx -> "app-level")
@@ -118,7 +118,7 @@ class FallbackDefaultsTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.ConnectException("refused"));
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
@@ -136,7 +136,7 @@ class FallbackDefaultsTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"));
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
@@ -153,7 +153,7 @@ class FallbackDefaultsTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(500, Map.of(), "boom");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
@@ -170,7 +170,7 @@ class FallbackDefaultsTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respond(200, Map.of(), "<html/>");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .fallback(Fallbacks.on(Fallbacks.defaultCategories(), ctx -> "degraded"))
@@ -187,7 +187,7 @@ class FallbackDefaultsTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
@@ -205,7 +205,7 @@ class FallbackDefaultsTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .successWhen(response -> "0".equals(response.json().path("code").asText()))
@@ -223,7 +223,7 @@ class FallbackDefaultsTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"400001\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .errorClassifier(response -> "400001".equals(response.json().path("code").asText())
@@ -245,7 +245,7 @@ class FallbackDefaultsTest {
         // given
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"25801\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .errorClassifier(response -> "25801".equals(response.json().path("code").asText())
@@ -267,7 +267,7 @@ class FallbackDefaultsTest {
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .respondOk("{\"code\":\"0\"}");
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(cn.kennylee.banyan.thirdparty.retry.RetrySettings.defaults()
@@ -292,7 +292,7 @@ class FallbackDefaultsTest {
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .failWith(new java.net.http.HttpTimeoutException("timeout"));
 
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .retry(cn.kennylee.banyan.thirdparty.retry.RetrySettings.defaults()
@@ -326,7 +326,7 @@ class FallbackDefaultsTest {
         Fallback fallback = Fallbacks.supply(ctx -> "for-" + ctx.getClientName());
 
         // then
-        assertEquals("for-mixue", fallback.fallback(context()));
+        assertEquals("for-demo", fallback.fallback(context()));
     }
 
     /** 降级值工厂：不降级。 */
@@ -353,7 +353,7 @@ class FallbackDefaultsTest {
     }
 
     private static FailureContext contextWith(FailureCategory category) {
-        return new FailureContext("mixue", HttpRequestSpec.get("/orders"), String.class,
+        return new FailureContext("demo", HttpRequestSpec.get("/orders"), String.class,
                 cn.kennylee.banyan.thirdparty.failure.Failure.of(category), null);
     }
 }

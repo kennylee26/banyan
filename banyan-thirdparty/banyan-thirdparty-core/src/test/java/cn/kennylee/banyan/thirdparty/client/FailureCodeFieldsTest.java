@@ -200,7 +200,7 @@ class FailureCodeFieldsTest {
     }
 
     private static ThirdPartyException businessFailure(String body) {
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk(body))
                 .successWhen(response -> false)

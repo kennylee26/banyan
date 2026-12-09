@@ -25,13 +25,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author kennylee
  * @since 0.1.0
  */
-class JdkHttpClientTransportTest {
+class JdkExchangeHttpClientTest {
 
     /** 本地服务。 */
     private LocalHttpServer server;
 
     /** 被测传输。 */
-    private JdkHttpClientTransport transport;
+    private JdkExchangeHttpClient transport;
 
     /**
      * 启动本地服务并构造传输。
@@ -41,7 +41,7 @@ class JdkHttpClientTransportTest {
     @BeforeEach
     void setUp() throws IOException {
         server = new LocalHttpServer();
-        transport = new JdkHttpClientTransport();
+        transport = new JdkExchangeHttpClient();
     }
 
     /** 关闭本地服务。 */
@@ -200,7 +200,7 @@ class JdkHttpClientTransportTest {
     @Test
     void connectTimeoutAppliesPerInstance() {
         // given
-        JdkHttpClientTransport custom = JdkHttpClientTransport.withConnectTimeout(Duration.ofSeconds(7));
+        JdkExchangeHttpClient custom = JdkExchangeHttpClient.withConnectTimeout(Duration.ofSeconds(7));
 
         // then
         assertEquals(Duration.ofSeconds(7), custom.getConnectTimeout());
@@ -270,7 +270,7 @@ class JdkHttpClientTransportTest {
     void http11CanBeSpecified() {
         // given
         server.echo("/echo");
-        JdkHttpClientTransport http11 = JdkHttpClientTransport.withVersion(HttpClientVersion.HTTP_1_1);
+        JdkExchangeHttpClient http11 = JdkExchangeHttpClient.withVersion(HttpClientVersion.HTTP_1_1);
 
         // when
         RawResponse response = http11.send(get("/echo"));
@@ -284,7 +284,7 @@ class JdkHttpClientTransportTest {
     @Test
     void defaultsToHttp2() {
         // when
-        assertEquals(HttpClientVersion.HTTP_2, new JdkHttpClientTransport().getVersion());
+        assertEquals(HttpClientVersion.HTTP_2, new JdkExchangeHttpClient().getVersion());
     }
 
     /** 传输不解析响应体、不判定业务码、不打交换日志。 */

@@ -60,7 +60,7 @@ class ExchangeLogScenariosTest {
         // given
         CollectingLogger logger = new CollectingLogger();
         ScriptedTransport transport = new ScriptedTransport().respondOk("{\"code\":\"1001\",\"msg\":\"余额不足\"}");
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -146,7 +146,7 @@ class ExchangeLogScenariosTest {
     void scenario7AssemblyFailureIsError() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{}"))
                 .logger(logger)
@@ -169,7 +169,7 @@ class ExchangeLogScenariosTest {
     void scenario8TokenFailureIsError() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{}"))
                 .logger(logger)
@@ -223,7 +223,7 @@ class ExchangeLogScenariosTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .respondOk("{\"code\":\"0\"}");
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -251,7 +251,7 @@ class ExchangeLogScenariosTest {
         ScriptedTransport transport = new ScriptedTransport()
                 .failWith(new java.net.http.HttpTimeoutException("timeout"))
                 .failWith(new java.net.http.HttpTimeoutException("timeout"));
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -272,7 +272,7 @@ class ExchangeLogScenariosTest {
     void scenario12FallbackAppliedIsWarn() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respond(500, Map.of(), "boom"))
                 .logger(logger)
@@ -298,7 +298,7 @@ class ExchangeLogScenariosTest {
     void scenario13FallbackFailureIsError() {
         // given
         CollectingLogger logger = new CollectingLogger();
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respond(500, Map.of(), "boom"))
                 .logger(logger)
@@ -321,7 +321,7 @@ class ExchangeLogScenariosTest {
         // given
         CollectingLogger logger = new CollectingLogger();
         byte[] bytes = "binary-secret-content".getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondBytes(200, bytes))
                 .logger(logger)
@@ -358,7 +358,7 @@ class ExchangeLogScenariosTest {
                 }
             }
         };
-        ThirdPartyClient client = TestClients.builder("mixue")
+        ThirdPartyClient client = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -391,7 +391,7 @@ class ExchangeLogScenariosTest {
 
         // 业务失败
         CollectingLogger business = new CollectingLogger();
-        ThirdPartyClient businessClient = TestClients.builder("mixue")
+        ThirdPartyClient businessClient = TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(new ScriptedTransport().respondOk("{\"code\":\"1001\"}"))
                 .logger(business)
@@ -404,7 +404,7 @@ class ExchangeLogScenariosTest {
 
     private static ThirdPartyClient client(ScriptedTransport transport,
                                            CollectingLogger logger) {
-        return TestClients.builder("mixue")
+        return TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)
@@ -413,7 +413,7 @@ class ExchangeLogScenariosTest {
 
     private static ThirdPartyClient authClient(ScriptedTransport transport,
                                                CollectingLogger logger) {
-        return TestClients.builder("mixue")
+        return TestClients.builder("demo")
                 .baseUrl("https://api.example.com")
                 .transport(transport)
                 .logger(logger)

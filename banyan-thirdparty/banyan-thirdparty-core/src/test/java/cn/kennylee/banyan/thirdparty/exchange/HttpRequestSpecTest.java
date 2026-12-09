@@ -253,8 +253,8 @@ class HttpRequestSpecTest {
     void logCoordinateOverride() {
         // when
         assertNull(HttpRequestSpec.get("/a").getLogCoordinateOverride());
-        assertEquals("[WYM-3-X-1]",
-                HttpRequestSpec.get("/a").logCoordinate("[WYM-3-X-1]").getLogCoordinateOverride());
+        assertEquals("[DEMO-X-1]",
+                HttpRequestSpec.get("/a").logCoordinate("[DEMO-X-1]").getLogCoordinateOverride());
     }
 
     /** 接口级降级与显式禁用降级。 */
