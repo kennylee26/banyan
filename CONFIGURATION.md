@@ -20,6 +20,7 @@
 | `banyan.spring.feign.*` | `banyan-spring-feign` | [`banyan-spring-feign.yml`](banyan-spring/banyan-spring-feign/banyan-spring-feign.yml) | Feign header 转发、请求/响应日志 |
 | `banyan.spring.mvc.*` | `banyan-spring-mvc` | [`banyan-spring-mvc.yml`](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) | 异常 advice、可替换错误响应、可选 Jackson 增强 |
 | `banyan.remote.*` | `banyan-remote-feign` | [`banyan-remote-feign.yml`](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) | 客户端注册、服务端 controller 生成、服务名解析 |
+| `banyan.thirdparty.*` | `banyan-thirdparty-spring` | [`banyan-thirdparty-spring.yml`](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) | 第三方 HTTP 防腐层的跨第三方默认值：超时、重试、应用级降级、日志、快照上限 |
 
 ## 全量配置项
 
@@ -111,6 +112,25 @@
 | banyan-spring-mvc | `banyan.spring.mvc.jackson.local-date-formats` | `[]` | LocalDate 反序列化的额外候选格式，按顺序尝试 | `MvcProperties` | [yml](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) |
 | banyan-spring-mvc | `banyan.spring.mvc.jackson.time-zone` | （空） | 日期时区；空表示沿用应用默认 | `MvcProperties` | [yml](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) |
 | banyan-remote-feign | `banyan.remote.enabled` | `true` | 总开关；false 时不注册本模块任何 bean | `RemoteFeignProperties` / 条件注解 | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.enabled` | true | 总开关；false 时不注册本模块任何 bean | `ThirdPartyProperties` / 条件注解 | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.connect-timeout` | 3s | 默认连接超时 | `ThirdPartyProperties` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.read-timeout` | 20s | 默认读取超时 | `ThirdPartyProperties` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.retry.max-attempts` | 1 | 默认重试次数（含首次）；1 表示不重试 | `ThirdPartyProperties.Retry` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.retry.initial-backoff` | 1s | 默认初始退避 | `ThirdPartyProperties.Retry` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.retry.backoff-multiplier` | 1.0 | 默认退避倍数；大于 1 时指数增长 | `ThirdPartyProperties.Retry` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.retry.max-backoff` | 30s | 默认最大退避 | `ThirdPartyProperties.Retry` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.retry.max-auth-retries` | 1 | 默认令牌失效重试上限，与 max-attempts 各自独立计数 | `ThirdPartyProperties.Retry` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.fallback.enabled` | false | 应用级降级总开关；关闭时不影响客户端级与接口级 | `ThirdPartyProperties.Fallback` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.fallback.on` | `TRANSPORT` / `TIMEOUT` / `HTTP_STATUS` / `UNPARSEABLE` / `ASSEMBLY` | 应用级可降级的失败类别（服务器类） | `ThirdPartyProperties.Fallback` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.logging.enabled` | true | 是否输出交换日志；关闭后三层都不输出 | `ThirdPartyProperties.Logging` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.logging.summary-level` | `INFO` | 摘要层级别 | `ThirdPartyProperties.Logging` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.logging.header-level` | `DEBUG` | 请求头层级别 | `ThirdPartyProperties.Logging` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.logging.body-level` | `DEBUG` | 报文层级别；调到 `INFO` 即报文常开 | `ThirdPartyProperties.Logging` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.logging.max-body-length` | 2048 | 日志报文打印上限（字符数） | `ThirdPartyProperties.Logging` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.logging.mask-sensitive` | true | 是否对请求头脱敏 | `ThirdPartyProperties.Logging` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.logging.masked-headers` | 标准凭据头与第三方常见凭据头共 17 项 | 脱敏请求头名单 | `ThirdPartyProperties.Logging` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.logging.ignored-headers` | 空 | 完全不打印的请求头 | `ThirdPartyProperties.Logging` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
+| banyan-thirdparty-spring | `banyan.thirdparty.snapshot.body-limit` | 64KB | 快照里保存的请求/响应体上限，与日志截断独立 | `ThirdPartyProperties.Snapshot` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
 | banyan-remote-feign | `banyan.remote.auto-name` | `false` | false 时 name 必填；true 时按包名截取 | `RemoteFeignProperties` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
 | banyan-remote-feign | `banyan.remote.service-name-depth` | `4` | 截取的包名段数 | `RemoteFeignProperties` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
 | banyan-remote-feign | `banyan.remote.services.<服务标识>.name` | （空） | 按服务覆盖名称，未配置时回退到服务标识 | `RemoteFeignProperties` + `RemoteClientResolver` | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |

@@ -45,6 +45,9 @@
 | `banyan-remote` | 声明式远程调用模块族父模块 |
 | `banyan-remote-core` | 纯 JDK 契约：`@RemoteClient` 注解、三态开关、服务名解析与创建扩展点 |
 | `banyan-remote-feign` | Feign 实现：客户端自动注册、服务端 controller 自动生成 |
+| `banyan-thirdparty` | 第三方 HTTP 防腐层模块族父模块 |
+| `banyan-thirdparty-core` | 纯 JDK 核心：每个第三方一个 definition、交换快照、失败两类、重试、降级、日志三层、传输 SPI |
+| `banyan-thirdparty-spring` | Spring 装配：默认 JSON 编解码、按第三方应用 JSON 约定、配置属性、缺类降级 |
 
 ## 配置参考
 
@@ -106,6 +109,8 @@
 | [`banyan-remote/README.md`](banyan-remote/README.md) | 声明式远程调用模块族概览与子模块索引 |
 | [`banyan-remote/banyan-remote-core/README.md`](banyan-remote/banyan-remote-core/README.md) | `@RemoteClient` 契约、服务名两种模式、按服务配置与创建扩展点 |
 | [`banyan-remote/banyan-remote-feign/README.md`](banyan-remote/banyan-remote-feign/README.md) | 客户端自动注册、服务端 controller 生成、配置与行为边界 |
+| [`banyan-thirdparty/banyan-thirdparty-core/README.md`](banyan-thirdparty/banyan-thirdparty-core/README.md) | 流程十步、签名入参契约、失败两类、降级三层、重试预算、日志三层与脱敏、自定义传输与重试策略 |
+| [`banyan-thirdparty/banyan-thirdparty-spring/README.md`](banyan-thirdparty/banyan-thirdparty-spring/README.md) | 自动装配、配置项、按第三方应用 JSON 约定、自定义 bean 优先、缺类降级 |
 
 ## 坐标
 

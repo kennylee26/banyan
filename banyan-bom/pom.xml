@@ -159,6 +159,16 @@
                 <artifactId>banyan-remote-feign</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>cn.kennylee.banyan</groupId>
+                <artifactId>banyan-thirdparty-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.kennylee.banyan</groupId>
+                <artifactId>banyan-thirdparty-spring</artifactId>
+                <version>${project.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 </project>

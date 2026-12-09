@@ -45,6 +45,9 @@ An infrastructure toolkit for Spring Boot.
 | `banyan-remote` | Declarative remote-call family parent module |
 | `banyan-remote-core` | Pure-JDK contracts: `@RemoteClient` annotation, three-state switches, service-name resolution and a creation SPI |
 | `banyan-remote-feign` | Feign backend: automatic client registration and server-side controller generation |
+| `banyan-thirdparty` | Third-party HTTP anti-corruption layer family parent module |
+| `banyan-thirdparty-core` | Pure-JDK core: one definition per third party, exchange snapshot, two failure kinds, retry, fallback, three-layer logging, transport SPI |
+| `banyan-thirdparty-spring` | Spring wiring: default JSON codec, per-vendor JSON conventions, configuration properties, missing-class fallback |
 
 ## Configuration reference
 
@@ -106,6 +109,8 @@ Some modules have their own `README.md` with usage examples and gotchas (Java pa
 | [`banyan-remote/README.md`](banyan-remote/README.md) | Declarative remote-call family overview and submodule index |
 | [`banyan-remote/banyan-remote-core/README.md`](banyan-remote/banyan-remote-core/README.md) | `@RemoteClient` contract, two name modes, per-service config and creation SPI |
 | [`banyan-remote/banyan-remote-feign/README.md`](banyan-remote/banyan-remote-feign/README.md) | Automatic client registration, server controller generation, configuration and boundaries |
+| [`banyan-thirdparty/banyan-thirdparty-core/README.md`](banyan-thirdparty/banyan-thirdparty-core/README.md) | Ten-step pipeline, signing input contract, two failure kinds, three-layer fallback, retry budgets, three-layer logging with masking, custom transport and retry strategy |
+| [`banyan-thirdparty/banyan-thirdparty-spring/README.md`](banyan-thirdparty/banyan-thirdparty-spring/README.md) | Auto-configuration, configuration keys, per-vendor JSON conventions, custom bean precedence, missing-class fallback |
 
 ## Coordinates
 

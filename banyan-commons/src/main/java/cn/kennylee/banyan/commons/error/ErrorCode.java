@@ -302,7 +302,26 @@ public enum ErrorCode {
     PARSE_CONFIG_INVALID("banyan.excel.parse-config-invalid"),
 
     /** 解析必需参数为空。 */
-    PARSE_REQUIRED("banyan.excel.parse-required");
+    PARSE_REQUIRED("banyan.excel.parse-required"),
+
+    /** 第三方调用失败，参数为客户端名、状态码、第三方码、第三方消息。 */
+    THIRDPARTY_CALL_FAILED("banyan.thirdparty.call-failed"),
+
+    /** 第三方请求签名失败，参数为客户端名、原因。 */
+    THIRDPARTY_SIGN_FAILED("banyan.thirdparty.sign-failed"),
+
+    /** 第三方访问令牌获取失败，参数为客户端名、原因。 */
+    THIRDPARTY_TOKEN_FAILED("banyan.thirdparty.token-failed"),
+
+    /** 第三方响应无法解析，参数为客户端名、状态码、原因。 */
+    THIRDPARTY_RESPONSE_UNPARSEABLE("banyan.thirdparty.response-unparseable"),
+
+    /** 第三方降级值类型不符，参数为客户端名、目标类型、实际类型。 */
+    THIRDPARTY_FALLBACK_TYPE_MISMATCH("banyan.thirdparty.fallback-type-mismatch"),
+
+    /** 第三方调用尝试次数超过硬上限，参数为客户端名、上限、实际次数。 */
+    THIRDPARTY_RETRY_LIMIT_EXCEEDED("banyan.thirdparty.retry-limit-exceeded");
+
 
     /** 资源文件中的消息 key。 */
     private final String messageKey;

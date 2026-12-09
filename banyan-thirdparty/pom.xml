@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>cn.kennylee.banyan</groupId>
+        <artifactId>banyan</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>banyan-thirdparty</artifactId>
+    <packaging>pom</packaging>
+
+    <name>banyan-thirdparty</name>
+    <description>第三方 HTTP 防腐层：每个平台一个客户端，封装地址、密钥、鉴权与签名，原始报文可排查</description>
+
+    <modules>
+        <module>banyan-thirdparty-core</module>
+        <module>banyan-thirdparty-spring</module>
+    </modules>
+</project>

@@ -1,0 +1,78 @@
+# banyan-thirdparty-spring 配置参考
+# 本文件是显式配置参考，不参与构建、不打入 jar；所有值均为框架默认值，可直接拷贝后按需修改。
+# 对应 java config：ThirdPartyProperties / ThirdPartyAutoConfiguration / ThirdPartyMissingClassAutoConfiguration
+#   （banyan-thirdparty-spring/src/main/java/cn/kennylee/banyan/thirdparty/autoconfigure/）
+# 全仓总表见 ../CONFIGURATION.md
+#
+# 本前缀只承载跨第三方的默认值。每家的基础地址、密钥、令牌来源、签名、成功判定、
+# 错误分类、响应解包由使用方在代码中声明，不在配置文件里声明第三方客户端。
+banyan:
+  thirdparty:
+    enabled: true                          # 总开关；false 时不注册本模块任何 bean（@ConditionalOnProperty matchIfMissing=true + Properties 字段默认 true）
+
+    # —— 超时 ——
+    connect-timeout: 3s                    # 默认连接超时（Properties 字段默认 Duration.ofSeconds(3)）
+    read-timeout: 20s                      # 默认读取超时（Properties 字段默认 Duration.ofSeconds(20)）
+    # 注：默认 JDK 传输的连接超时按实例生效，忽略请求上的值；读取超时遵守请求上的值。
+
+    # —— 重试 ——
+    retry:
+      max-attempts: 1                      # 默认重试次数，含首次；1 表示不重试（Properties 字段默认 1）
+      initial-backoff: 1s                  # 默认初始退避（Properties 字段默认 Duration.ofSeconds(1)）
+      backoff-multiplier: 1.0              # 默认退避倍数；大于 1 时指数增长（Properties 字段默认 1.0）
+      max-backoff: 30s                     # 默认最大退避（Properties 字段默认 Duration.ofSeconds(30)）
+      max-auth-retries: 1                  # 默认令牌失效重试上限，与 max-attempts 各自独立计数（Properties 字段默认 1）
+      # 默认可重试类别固定为 TRANSPORT + TIMEOUT；按第三方覆盖用 builder 的 retry(RetrySettings)。
+
+    # —— 应用级降级 ——
+    fallback:
+      enabled: false                       # 应用级降级总开关，默认关闭；关闭时不影响客户端级与接口级（Properties 字段默认 false）
+      on:                                  # 应用级可降级的失败类别（Properties 字段默认服务器类 5 项）
+        - TRANSPORT                        #   连接失败
+        - TIMEOUT                          #   读取超时
+        - HTTP_STATUS                      #   HTTP 状态码异常
+        - UNPARSEABLE                      #   响应无法解析
+        - ASSEMBLY                         #   请求组装或签名阶段失败
+      # 业务类失败（BUSINESS / RATE_LIMITED / AUTH / CUSTOM）默认不降级，需要时显式加入。
+      # 应用级降级值由使用方注册 ThirdPartyFallback 类型的 bean 提供；未注册时开关开启也不降级。
+
+    # —— 日志 ——
+    logging:
+      enabled: true                        # 是否输出交换日志；关闭后三层都不输出（Properties 字段默认 true）
+      summary-level: INFO                  # 摘要层级别（Properties 字段默认 INFO）
+      header-level: DEBUG                  # 请求头层级别（Properties 字段默认 DEBUG）
+      body-level: DEBUG                    # 报文层级别；调到 INFO 即报文常开（Properties 字段默认 DEBUG）
+      max-body-length: 2048                # 日志报文打印上限，字符数（Properties 字段默认 2048）
+      mask-sensitive: true                 # 是否对请求头脱敏（Properties 字段默认 true）
+      masked-headers:                      # 脱敏请求头名单（Properties 字段默认含标准凭据头与第三方常见凭据头）
+        - Authorization
+        - Cookie
+        - Set-Cookie
+        - token
+        - apiKey
+        - api-key
+        - privateKey
+        - private-key
+        - client_id
+        - clientId
+        - client_secret
+        - clientSecret
+        - sign
+        - signature
+        - accessToken
+        - access-token
+        - refreshToken
+      ignored-headers: []                  # 完全不打印的请求头（Properties 字段默认空）
+      # 地址查询参数与 JSON 报文字段的脱敏名单不在本前缀下，由 core 的 ExchangeLogOptions 提供
+      # （maskUrl / maskedQueryParams / maskBody / maskedBodyFields / withoutMasking），
+      # 通过 builder 的 logging(ExchangeLogOptions) 按第三方配置。
+
+    # —— 快照 ——
+    snapshot:
+      body-limit: 64KB                     # 快照里保存的请求/响应体上限，与日志截断独立（Properties 字段默认 DataSize.ofKilobytes(64)）
+
+    # 合法值约束（违反时应用启动失败，不静默降级）：
+    #   connect-timeout / read-timeout / retry.initial-backoff / retry.max-backoff 不得为负
+    #   retry.max-attempts >= 1；retry.max-auth-retries >= 0；retry.backoff-multiplier >= 1.0
+    #   logging.max-body-length >= 1；snapshot.body-limit >= 1B
+    #   fallback.on 与 logging.*-level 必须是合法枚举值

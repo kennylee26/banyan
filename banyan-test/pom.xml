@@ -35,6 +35,15 @@
             <version>${project.version}</version>
         </dependency>
 
+        <!-- 第三方 HTTP 防腐层的传输与重试策略契约用例；契约类在 src/test，
+             因此这里用 test scope，不进 test-support jar 的主依赖链。 -->
+        <dependency>
+            <groupId>cn.kennylee.banyan</groupId>
+            <artifactId>banyan-thirdparty-core</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>de.flapdoodle.embed</groupId>
             <artifactId>de.flapdoodle.embed.mongo.spring3x</artifactId>

@@ -1,0 +1,310 @@
+package cn.kennylee.banyan.thirdparty.transport;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
+import java.net.URI;
+import java.net.UnknownHostException;
+import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * 传输契约测试：待发请求、原始响应、传输异常与失败归类。
+ *
+ * @author kennylee
+ * @since 0.1.0
+ */
+class TransportContractTest {
+
+    /** 待发请求包含方法、绝对地址、多值头、请求体字节、读取超时、连接超时、是否跟随重定向。 */
+    @Test
+    void rawRequestCarriesAllFields() {
+        byte[] body = "{\"k\":\"v\"}".getBytes(StandardCharsets.UTF_8);
+
+        RawRequest request = RawRequest.builder()
+                .method("POST")
+                .uri(URI.create("https://api.example.com/orders?page=1"))
+                .headers(Map.of("Content-Type", List.of("application/json"),
+                        "X-Tag", List.of("a", "b")))
+                .body(body)
+                .readTimeout(Duration.ofSeconds(5))
+                .connectTimeout(Duration.ofSeconds(3))
+                .followRedirects(true)
+                .build();
+
+        assertEquals("POST", request.getMethod());
+        assertEquals(URI.create("https://api.example.com/orders?page=1"), request.getUri());
+        assertEquals(List.of("application/json"), request.getHeaders().get("Content-Type"));
+        assertEquals(List.of("a", "b"), request.getHeaders().get("X-Tag"));
+        assertEquals(body, request.getBody());
+        assertEquals(Duration.ofSeconds(5), request.getReadTimeout());
+        assertEquals(Duration.ofSeconds(3), request.getConnectTimeout());
+        assertTrue(request.isFollowRedirects());
+    }
+
+    /** 待发请求的查询串已编码。 */
+    @Test
+    void rawRequestUriQueryIsAlreadyEncoded() {
+        RawRequest request = RawRequest.builder()
+                .method("GET")
+                .uri(URI.create("https://api.example.com/a?name=%E4%B8%AD%E6%96%87"))
+                .build();
+
+        assertTrue(request.getUri().toString().contains("%E4%B8%AD%E6%96%87"));
+    }
+
+    /** 待发请求的请求体为字节，不由传输层决定文本解码。 */
+    @Test
+    void rawRequestBodyIsBytes() {
+        byte[] body = "中文".getBytes(StandardCharsets.UTF_8);
+
+        RawRequest request = RawRequest.builder()
+                .method("POST")
+                .uri(URI.create("https://api.example.com/a"))
+                .body(body)
+                .build();
+
+        assertTrue(request.getBody() instanceof byte[]);
+        assertEquals(6, request.getBody().length);
+    }
+
+    /** 无请求体时为 null。 */
+    @Test
+    void rawRequestWithoutBodyHasNullBody() {
+        assertNull(RawRequest.builder()
+                .method("GET")
+                .uri(URI.create("https://api.example.com/a"))
+                .build()
+                .getBody());
+    }
+
+    /** 待发请求的请求头为多值且不可修改。 */
+    @Test
+    void rawRequestHeadersAreMultiValuedAndUnmodifiable() {
+        RawRequest request = RawRequest.builder()
+                .method("GET")
+                .uri(URI.create("https://api.example.com/a"))
+                .headers(Map.of("X-Tag", List.of("a", "b")))
+                .build();
+
+        assertEquals(List.of("a", "b"), request.getHeaders().get("X-Tag"));
+        assertThrows(UnsupportedOperationException.class,
+                () -> request.getHeaders().put("X", List.of("v")));
+    }
+
+    /** 待发请求的方法为必填。 */
+    @Test
+    void rawRequestMethodIsRequired() {
+        assertThrows(NullPointerException.class, () -> RawRequest.builder().method(null).build());
+    }
+
+    /** 待发请求的地址为必填。 */
+    @Test
+    void rawRequestUriIsRequired() {
+        assertThrows(NullPointerException.class, () -> RawRequest.builder().method("GET").build());
+    }
+
+    /** 原始响应包含状态码、多值头、响应体字节。 */
+    @Test
+    void rawResponseCarriesStatusHeadersAndBody() {
+        byte[] body = "{\"code\":\"0\"}".getBytes(StandardCharsets.UTF_8);
+
+        RawResponse response = RawResponse.builder()
+                .status(200)
+                .headers(Map.of("Content-Type", List.of("application/json")))
+                .body(body)
+                .build();
+
+        assertEquals(200, response.getStatus());
+        assertEquals(List.of("application/json"), response.getHeaders().get("Content-Type"));
+        assertEquals(body, response.getBody());
+        assertFalse(response.isBodyOmitted());
+    }
+
+    /** 原始响应可标记未保留响应体。 */
+    @Test
+    void rawResponseCanMarkBodyOmitted() {
+        RawResponse response = RawResponse.builder()
+                .status(200)
+                .bodyOmitted(true)
+                .build();
+
+        assertTrue(response.isBodyOmitted());
+        assertNull(response.getBody());
+    }
+
+    /** 原始响应的响应头不可修改。 */
+    @Test
+    void rawResponseHeadersAreUnmodifiable() {
+        RawResponse response = RawResponse.builder()
+                .status(200)
+                .headers(Map.of("H", List.of("v")))
+                .build();
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> response.getHeaders().put("X", List.of("v")));
+    }
+
+    /** 取响应头的第一个值。 */
+    @Test
+    void rawResponseFirstHeader() {
+        RawResponse response = RawResponse.builder()
+                .status(200)
+                .headers(Map.of("Content-Type", List.of("application/json;charset=UTF-8")))
+                .build();
+
+        assertEquals("application/json;charset=UTF-8", response.firstHeader("Content-Type"));
+        assertNull(response.firstHeader("Absent"));
+    }
+
+    /** 读取超时归类。 */
+    @Test
+    void timeoutIsClassified() {
+        TransportException exception = TransportException.of(
+                new HttpTimeoutException("request timed out"));
+
+        assertEquals(TransportFailure.TIMEOUT, exception.getFailure());
+        assertNotNull(exception.getCause());
+    }
+
+    /** JDK 读取超时异常归类为读取超时。 */
+    @Test
+    void jdkHttpTimeoutIsClassified() {
+        assertEquals(TransportFailure.TIMEOUT,
+                TransportException.of(new HttpTimeoutException("timeout")).getFailure());
+    }
+
+    /** Socket 读取超时归类为读取超时。 */
+    @Test
+    void socketTimeoutIsClassified() {
+        assertEquals(TransportFailure.TIMEOUT,
+                TransportException.of(new SocketTimeoutException("Read timed out")).getFailure());
+    }
+
+    /** 连接被拒归类为连接失败。 */
+    @Test
+    void connectionRefusedIsClassified() {
+        assertEquals(TransportFailure.CONNECT,
+                TransportException.of(new ConnectException("Connection refused")).getFailure());
+    }
+
+    /** DNS 解析失败归类为连接失败。 */
+    @Test
+    void unknownHostIsClassified() {
+        assertEquals(TransportFailure.CONNECT,
+                TransportException.of(new UnknownHostException("api.example.com")).getFailure());
+    }
+
+    /** 无法归类时归为其它。 */
+    @Test
+    void unclassifiableIsOther() {
+        assertEquals(TransportFailure.OTHER,
+                TransportException.of(new IOException("unexpected")).getFailure());
+        assertEquals(TransportFailure.OTHER,
+                TransportException.of(new IllegalStateException("broken")).getFailure());
+    }
+
+    /** 传输异常保留原始异常作为异常链。 */
+    @Test
+    void transportExceptionKeepsCause() {
+        IOException cause = new IOException("socket closed");
+
+        TransportException exception = TransportException.of(cause);
+
+        assertSame(cause, exception.getCause());
+    }
+
+    /** 可显式指定归类。 */
+    @Test
+    void transportExceptionAcceptsExplicitFailure() {
+        IOException cause = new IOException("custom");
+
+        TransportException exception = TransportException.of(TransportFailure.TIMEOUT, cause);
+
+        assertEquals(TransportFailure.TIMEOUT, exception.getFailure());
+        assertSame(cause, exception.getCause());
+    }
+
+    /** 原始异常已是传输异常时直接沿用，不重复包装，归类与异常链都保持不变。 */
+    @Test
+    void nestedTransportExceptionIsReusedAsIs() {
+        TransportException inner = TransportException.of(TransportFailure.TIMEOUT,
+                new HttpTimeoutException("timeout"));
+
+        TransportException outer = TransportException.of(inner);
+
+        assertSame(inner, outer);
+        assertEquals(TransportFailure.TIMEOUT, outer.getFailure());
+        assertSame(inner.getCause(), outer.getCause());
+    }
+
+    /** 失败归类至少区分读取超时、连接失败、其它。 */
+    @Test
+    void transportFailureHasThreeKinds() {
+        assertNotNull(TransportFailure.valueOf("TIMEOUT"));
+        assertNotNull(TransportFailure.valueOf("CONNECT"));
+        assertNotNull(TransportFailure.valueOf("OTHER"));
+        assertEquals(3, TransportFailure.values().length);
+    }
+
+    /** 传输接口只有一个发送方法。 */
+    @Test
+    void transportInterfaceHasSingleSendMethod() {
+        java.lang.reflect.Method[] methods = ExchangeTransport.class.getMethods();
+
+        assertEquals(1, methods.length);
+        assertEquals("send", methods[0].getName());
+        assertEquals(RawResponse.class, methods[0].getReturnType());
+        assertEquals(RawRequest.class, methods[0].getParameterTypes()[0]);
+    }
+
+    /** 传输实现可以按待发请求发请求并填充原始响应。 */
+    @Test
+    void transportImplementationSendsAndFillsResponse() {
+        byte[] responseBody = "{\"code\":\"0\"}".getBytes(StandardCharsets.UTF_8);
+        ExchangeTransport transport = request -> RawResponse.builder()
+                .status(201)
+                .headers(Map.of("X-Echo", List.of(request.getMethod())))
+                .body(responseBody)
+                .build();
+
+        RawResponse response = transport.send(RawRequest.builder()
+                .method("POST")
+                .uri(URI.create("https://api.example.com/orders"))
+                .body("{}".getBytes(StandardCharsets.UTF_8))
+                .build());
+
+        assertEquals(201, response.getStatus());
+        assertEquals(List.of("POST"), response.getHeaders().get("X-Echo"));
+        assertEquals(responseBody, response.getBody());
+    }
+
+    /** 传输实现失败时抛传输异常。 */
+    @Test
+    void transportImplementationThrowsTransportException() {
+        ExchangeTransport transport = request -> {
+            throw TransportException.of(new ConnectException("Connection refused"));
+        };
+
+        TransportException exception = assertThrows(TransportException.class,
+                () -> transport.send(RawRequest.builder()
+                        .method("GET")
+                        .uri(URI.create("https://api.example.com/a"))
+                        .build()));
+
+        assertEquals(TransportFailure.CONNECT, exception.getFailure());
+    }
+}

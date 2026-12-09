@@ -57,6 +57,7 @@
         <module>banyan-spring</module>
         <module>banyan-excel</module>
         <module>banyan-remote</module>
+        <module>banyan-thirdparty</module>
     </modules>
 
     <properties>
