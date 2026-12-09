@@ -28,12 +28,12 @@
 
 ```java
 @Bean
-public ThirdPartyClient mixueClient(ThirdPartyClientFactory factory, MixueProperties props) {
-    return factory.builder("mixue")
+public ThirdPartyClient demoClient(ThirdPartyClientFactory factory, DemoProperties props) {
+    return factory.builder("demo")
         .baseUrl(props.getBaseUrl())
-        .logCoordinate("[WYM-3-MIXUE-00101]")
+        .logCoordinate("[DEMO-ORDER-001]")
         .requestSigner(request -> request.query("sign",
-            MixueSign.sign(props.getApiKey(), request.queryParams())))
+            DemoSign.sign(props.getApiKey(), request.queryParams())))
         .successWhen(response -> "0".equals(response.json().path("retCode").asText()))
         .build();
 }
@@ -101,7 +101,7 @@ core 不随库提供第三方适配实现（那会把新第三方依赖带进依
 
 ```java
 @Bean
-public ExchangeTransport hutoolTransport() {
+public ExchangeHttpClient hutoolTransport() {
     return request -> {
         try {
             HttpResponse response = HttpUtil.createRequest(

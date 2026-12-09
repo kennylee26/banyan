@@ -28,12 +28,12 @@ Spring 环境建议引入 `banyan-thirdparty-spring`，它提供默认 JSON 编�
 ## 三、声明一个第三方客户端
 
 ```java
-ThirdPartyClient mixue = ThirdPartyClients.builder("mixue")
+ThirdPartyClient demo = ThirdPartyClients.builder("demo")
     .baseUrl("https://apitest.virtual.007ka.cn")
-    .logCoordinate("[WYM-3-MIXUE-00101]")
+    .logCoordinate("[DEMO-ORDER-001]")
     .tokenSupplier(() -> cache.get(), () -> cache.evict())
     .authApplier((request, token) -> request.header("token", token))
-    .requestSigner(request -> request.query("sign", MixueSign.sign(apiKey, request.queryParams())))
+    .requestSigner(request -> request.query("sign", DemoSign.sign(apiKey, request.queryParams())))
     .successWhen(response -> "0".equals(response.json().path("retCode").asText()))
     .errorClassifier(response -> "400001".equals(response.json().path("code").asText())
         ? Failure.of(FailureCategory.AUTH, "400001", "令牌失效") : null)
@@ -43,7 +43,7 @@ ThirdPartyClient mixue = ThirdPartyClients.builder("mixue")
     .jsonOptions(JsonOptions.defaults().naming(PropertyNaming.underline()))
     .build();
 
-ExchangeResult<Order> result = mixue.execute(
+ExchangeResult<Order> result = demo.execute(
     HttpRequestSpec.post("/api/queryOrder").query("orderNo", orderNo), Order.class);
 
 result.getData();                    // 业务对象
@@ -204,7 +204,7 @@ JSON 约定只作用于 JSON 形态的序列化与反序列化：**Map 的键原
 
 | 项 | 行为 |
 |---|---|
-| 连接超时 | **忽略**待发请求上的值，取实例构造时的值（默认 3 秒）。需要按第三方设置时用 `JdkHttpClientTransport.withConnectTimeout(...)` 单独构造实例 |
+| 连接超时 | **忽略**待发请求上的值，取实例构造时的值（默认 3 秒）。需要按第三方设置时用 `JdkExchangeHttpClient.withConnectTimeout(...)` 单独构造实例 |
 | 读取超时 | **遵守**待发请求上的值 |
 | 重定向 | 默认跟随（不跨协议）；待发请求标记不跟随时把 3xx 作为响应返回 |
 | HTTP 版本 | 默认 HTTP/2（自动升级，不支持时回落）；对 h2 升级敏感的第三方用 `withVersion(HTTP_1_1)` |
@@ -213,11 +213,71 @@ JSON 约定只作用于 JSON 形态的序列化与反序列化：**Map 的键原
 
 待发请求上的连接超时允许被传输实现忽略——这是传输 SPI 的契约，连接超时是「尽力而为」。
 
-## 四、扩展点
+## 四、一次调用的时序
+
+调用链的层次较多，下面这张图按实际顺序标注了每一步由谁完成：
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 调用方
+    participant C as ThirdPartyClient<br/>(DefaultThirdPartyClient)
+    participant R as RetryStrategy
+    participant D as definition<br/>(鉴权 / 签名 / 判定 / 解包)
+    participant H as ExchangeHttpClient
+    participant L as ExchangeLogging
+
+    A->>C: execute(spec, type)
+    C->>C: 新建 CallState（快照、预算、尝试记录）
+    C->>R: execute(AttemptOperation)
+
+    loop 每次尝试（策略预算 + 流程硬上限）
+        C->>C: toMutableRequest（每次全新一份）
+        C->>D: applyAuth（tokenSupplier / authApplier）
+        C->>D: requestSigner（接口级优先）
+        C->>C: toRawRequest（序列化 body、拼 URL）
+        C->>L: requestSent(...)
+        C->>H: send(rawRequest)
+        H-->>C: RawResponse
+        C->>L: attemptResponse(...)
+        C->>D: classify（successWhen / errorClassifier / HTTP 状态）
+        alt 成功
+            C->>C: 记录本次尝试，退出循环
+        else 失败且可重试
+            C->>L: retry(...)
+            C->>C: 退避后进入下一次尝试
+        else 失败且不可重试
+            C->>C: 退出循环
+        end
+    end
+
+    alt 成功
+        C->>D: 解码 shape（业务解包 / 文本 / 二进制 / 无返回体）
+        C->>L: summary(成功)
+        C-->>A: ExchangeResult（data + snapshot）
+    else 服务器类失败，且接口 / 客户端 / 应用层配置了降级
+        C->>L: fallbackApplied(...)
+        C->>L: summary(降级, WARN)
+        C-->>A: ExchangeResult（degraded=true）
+    else 失败
+        C->>L: summary(失败)
+        C-->>A: throw ThirdPartyException（报文在 snapshot 里）
+    end
+```
+
+几个容易踩的点：
+
+- **每次尝试都从干净请求重新组装**：鉴权与签名都会重新执行，重试时时间戳、签名与令牌不会过期；
+- **两条预算独立**：普通尝试与令牌失效重试各自计数，流程侧还有硬上限，防止自定义策略写错导致无限重试；
+- **判定顺序固定**：先跑 `errorClassifier`（拿到业务码就按业务码分类），没拿到再按 HTTP 状态判定；未配置成功判定时非 2xx 一律失败；
+- **失败也带快照**：`ThirdPartyException#getSnapshot()` 能取到原始请求与响应，不受日志级别影响；
+- **日志全部在流程里**：`DefaultThirdPartyClient` 只调用 `ExchangeLogging`，格式化、脱敏、级别判断与输出分别由 `ExchangeLogging` 与 `ExchangeLogger` 完成，流程代码里没有 `log.info`。
+
+## 五、扩展点
 
 | 扩展点 | core 默认实现 | 注入方式 |
 |---|---|---|
-| 传输 `ExchangeTransport` | `JdkHttpClientTransport` | 全局 bean / 客户端级 |
+| 传输 `ExchangeHttpClient` | `JdkExchangeHttpClient` | 全局 bean / 客户端级 |
 | 重试策略 `RetryStrategy` | `SimpleRetryStrategy`（手写循环） | 全局 bean / 客户端级 |
 | JSON 编解码 `ThirdPartyJsonCodec` | 无（core 不内置） | 全局 bean / 客户端级 |
 | 日志输出 `ExchangeLogger` | `Slf4jExchangeLogger` | 全局 bean / 客户端级 |
@@ -233,7 +293,7 @@ JSON 约定只作用于 JSON 形态的序列化与反序列化：**Map 的键原
 传输只负责「把字节送出去、把字节拿回来」：不解析响应体、不判定业务码、不打交换日志、不做重试。耗时由流程测量，所以任何自定义传输都自动获得耗时。
 
 ```java
-public class MyTransport implements ExchangeTransport {
+public class MyTransport implements ExchangeHttpClient {
     @Override
     public RawResponse send(RawRequest request) {
         try {
@@ -286,11 +346,11 @@ public class MyRetryStrategy implements RetryStrategy<Object> {
 
 策略拿到的 `RetryOperation` 提供五个入口：`attempt()`、`decide(failure, attemptNumber)`、`beforeRetry(failure, attemptNumber)`、`settings()`、`hardLimit()`。流程侧自己统计尝试次数并设硬上限兜底，防止策略写错导致无限重试。
 
-## 五、阻塞调用的代价
+## 六、阻塞调用的代价
 
 第一期只有阻塞式 `execute`，不提供异步变体。**重试退避期间占用调用线程**：默认配置（初始退避 1 秒、读取超时 20 秒）下，一次调用最坏可占用请求线程几十秒。需要并发时由使用方用自己的线程池包一层。
 
-## 六、能力 → 代码位置
+## 七、能力 → 代码位置
 
 | 能力 | 源码位置 | 关键类型 |
 |---|---|---|
@@ -309,6 +369,6 @@ public class MyRetryStrategy implements RetryStrategy<Object> {
 | JSON 编解码接口与约定 | [`json/`](src/main/java/cn/kennylee/banyan/thirdparty/json/) | `ThirdPartyJsonCodec`、`JsonOptions`、`PropertyNaming`、`KeyOrdering`、`TypeReference` |
 | 日志三层与选项 | [`log/`](src/main/java/cn/kennylee/banyan/thirdparty/log/) | `ExchangeLogger`、`ExchangeLogOptions`、`Slf4jExchangeLogger` |
 | 查询参数与报文字段脱敏 | [`ExchangeMasking.java`](src/main/java/cn/kennylee/banyan/thirdparty/log/ExchangeMasking.java) | `ExchangeMasking` |
-| 传输扩展点与默认实现 | [`transport/`](src/main/java/cn/kennylee/banyan/thirdparty/transport/) | `ExchangeTransport`、`JdkHttpClientTransport`、`HttpClientCache`、`HttpClientVersion` |
+| 传输扩展点与默认实现 | [`transport/`](src/main/java/cn/kennylee/banyan/thirdparty/transport/) | `ExchangeHttpClient`、`JdkExchangeHttpClient`、`HttpClientCache`、`HttpClientVersion` |
 | 传输的字节契约与失败归类 | [`transport/`](src/main/java/cn/kennylee/banyan/thirdparty/transport/) | `RawRequest`、`RawResponse`、`TransportException`、`TransportFailure` |
-| 契约用例（公共测试包） | [`banyan-test` 的 contract 包](../../banyan-test/src/test/java/cn/kennylee/banyan/test/contract/) | `ExchangeTransportContract`、`RetryStrategyContract` |
+| 契约用例（公共测试包） | [`banyan-test` 的 contract 包](../../banyan-test/src/test/java/cn/kennylee/banyan/test/contract/) | `ExchangeHttpClientContract`、`RetryStrategyContract` |
