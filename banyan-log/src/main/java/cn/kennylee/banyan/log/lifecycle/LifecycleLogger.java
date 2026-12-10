@@ -48,6 +48,9 @@ public class LifecycleLogger {
     /** 停机日志是否已输出（实例级，不跨上下文共享）。 */
     private final AtomicBoolean shutdownLogged = new AtomicBoolean();
 
+    /** 启动是否失败；失败后 Spring 仍会关闭上下文，此时不再输出停机日志。 */
+    private final AtomicBoolean startupFailed = new AtomicBoolean();
+
     /**
      * 构造实例。
      *
@@ -94,6 +97,10 @@ public class LifecycleLogger {
      */
     @EventListener(ContextClosedEvent.class)
     public void onClosed(ContextClosedEvent event) {
+        // 启动失败后 Spring 也会关闭上下文，此时不再记「优雅停机」
+        if (startupFailed.get()) {
+            return;
+        }
         if (shutdownLogged.compareAndSet(false, true)) {
             log.info(Messages.get(ErrorCode.LOG_SHUTDOWN, applicationName(event.getApplicationContext())));
         }
@@ -106,6 +113,7 @@ public class LifecycleLogger {
      */
     @EventListener(ApplicationFailedEvent.class)
     public void onFailure(ApplicationFailedEvent event) {
+        startupFailed.set(true);
         log.error(Messages.get(ErrorCode.LOG_STARTUP_FAILED,
                 applicationName(event.getApplicationContext())), event.getException());
     }

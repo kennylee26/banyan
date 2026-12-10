@@ -20,8 +20,10 @@ public final class FastExcelCsvRowWriter<T> extends AbstractFastExcelRowWriter<T
     public void open(WriterContext<T> context) {
         this.columnMode = context.columnMode();
         this.writer = context.columnMode()
-            ? FastExcel.write(context.target()).excelType(ExcelTypeEnum.CSV).needHead(false).build()
-            : FastExcel.write(context.target(), context.rowType()).excelType(ExcelTypeEnum.CSV).needHead(true).build();
+            ? FastExcel.write(context.target()).excelType(ExcelTypeEnum.CSV)
+                .charset(java.nio.charset.StandardCharsets.UTF_8).needHead(false).build()
+            : FastExcel.write(context.target(), context.rowType()).excelType(ExcelTypeEnum.CSV)
+                .charset(java.nio.charset.StandardCharsets.UTF_8).needHead(true).build();
         this.writeSheet = FastExcel.writerSheet(FIRST_SHEET).build();
     }
 

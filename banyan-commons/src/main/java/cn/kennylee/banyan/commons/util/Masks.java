@@ -24,6 +24,9 @@ public final class Masks {
         if (mobile.length() < 7) {
             return mobile;
         }
+        if (mobile.length() < 11) {
+            return mobile.charAt(0) + "****" + mobile.charAt(mobile.length() - 1);
+        }
         return mobile.substring(0, 3) + "****" + mobile.substring(mobile.length() - 4);
     }
 

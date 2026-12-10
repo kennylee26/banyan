@@ -62,7 +62,9 @@ public final class Beans {
 
     /** 只接收无参、有返回值的方法；getClass 与属性名解析交给调用方。 */
     private static boolean isReadableGetter(Method method) {
-        return method.getParameterCount() == 0 && !void.class.equals(method.getReturnType());
+        return method.getParameterCount() == 0
+                && !java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                && !void.class.equals(method.getReturnType());
     }
 
     /** 反射读取单个属性；非 null 值由调用方决定是否写入结果。 */

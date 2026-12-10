@@ -123,7 +123,8 @@ public final class ExcelParser<T> {
 
         private final AtomicInteger batchCount = new AtomicInteger();
 
-        private final List<RowError> errors = new CopyOnWriteArrayList<>();
+        private final List<RowError> errors =
+            java.util.Collections.synchronizedList(new java.util.ArrayList<>());
 
         private final AtomicReference<RuntimeException> handlerFailure = new AtomicReference<>();
 

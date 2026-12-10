@@ -21,7 +21,9 @@ public final class HeaderRules {
 
     /** 默认阻塞头，统一小写便于大小写无关匹配。 */
     private static final Set<String> DEFAULT_BLOCKED = Set.of(
-            "cookie", "set-cookie", "content-length", "content-type", "accept", "authorization");
+            "cookie", "set-cookie", "content-length", "content-type", "accept", "authorization",
+            "host", "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
+            "te", "trailer", "transfer-encoding", "upgrade");
 
     private HeaderRules() {
     }

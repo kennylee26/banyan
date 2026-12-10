@@ -25,6 +25,9 @@ public final class ContractHttpServer implements AutoCloseable {
     /** 底层服务。 */
     private final HttpServer server;
 
+    /** 服务线程池，关闭时一并停掉。 */
+    private final java.util.concurrent.ExecutorService executor;
+
     /**
      * 启动服务，端口随机。
      *
@@ -32,7 +35,8 @@ public final class ContractHttpServer implements AutoCloseable {
      */
     public ContractHttpServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.setExecutor(Executors.newFixedThreadPool(4));
+        this.executor = Executors.newFixedThreadPool(4);
+        server.setExecutor(executor);
         registerEcho();
         registerStatus500();
         registerBinary();
@@ -63,6 +67,7 @@ public final class ContractHttpServer implements AutoCloseable {
     @Override
     public void close() {
         server.stop(0);
+        executor.shutdownNow();
     }
 
     /** 回显请求：方法、路径、查询、请求头、请求体。 */

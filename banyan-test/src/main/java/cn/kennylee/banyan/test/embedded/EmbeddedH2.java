@@ -27,7 +27,8 @@ public final class EmbeddedH2 {
      * @return H2 内存库地址
      */
     public static String memoryUrl(String database) {
-        return "jdbc:h2:mem:" + database + ";DB_CLOSE_DELAY=-1";
+        // 不加 DB_CLOSE_DELAY=-1：最后一个连接关闭即销毁，避免同名内存库在 JVM 内跨测试类串数据
+        return "jdbc:h2:mem:" + database;
     }
 
     /**
