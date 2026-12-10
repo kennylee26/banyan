@@ -26,9 +26,11 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -128,12 +130,13 @@ public abstract class AbstractMongoDas<T extends MongoDbEo<P>, P extends Seriali
             }
             return entitiesToSave;
         }
-        // 默认：整批插入，失败时按需回滚已写入记录
+        // 默认：整批插入，失败时回滚本批新增记录；插入前先记下已存在的 id，避免误删既有文档
+        Set<Object> preExistingIds = rollbackOnError ? existingIds(entitiesToSave) : Set.of();
         try {
             return List.copyOf(mongoTemplate.insertAll(entitiesToSave));
         } catch (RuntimeException e) {
             if (rollbackOnError) {
-                rollbackInserted(entitiesToSave);
+                rollbackInserted(entitiesToSave, preExistingIds);
             }
             throw new BanyanException(ErrorCode.MULTI_VALUE_INSERT_FAILED, e);
         }
@@ -144,12 +147,25 @@ public abstract class AbstractMongoDas<T extends MongoDbEo<P>, P extends Seriali
      *
      * @param entities 本批次实体
      */
-    private void rollbackInserted(List<T> entities) {
-        List<P> insertedIds = entities.stream().map(T::getId).filter(Objects::nonNull).toList();
+    private void rollbackInserted(List<T> entities, Set<Object> preExistingIds) {
+        List<P> insertedIds = entities.stream().map(T::getId).filter(Objects::nonNull)
+                .filter(id -> !preExistingIds.contains(id)).toList();
         if (insertedIds.isEmpty()) {
             return;
         }
         mongoTemplate.remove(new Query(Criteria.where(MongoDbDasHelper.MONGO_ID).in(insertedIds)), getEntityClass());
+    }
+
+    /** 插入前已存在的 id，回滚时据此排除既有文档。 */
+    private Set<Object> existingIds(List<T> entities) {
+        List<P> ids = entities.stream().map(T::getId).filter(Objects::nonNull).toList();
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        Set<Object> existing = new HashSet<>();
+        mongoTemplate.find(new Query(Criteria.where(MongoDbDasHelper.MONGO_ID).in(ids)), getEntityClass())
+                .forEach(entity -> existing.add(entity.getId()));
+        return existing;
     }
 
     /**

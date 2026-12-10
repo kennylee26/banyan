@@ -204,7 +204,7 @@ final class ExchangeLogging {
         if (!isEnabled()) {
             return;
         }
-        log(Level.ERROR, SUMMARY, prefix + " " + method + " " + url
+        log(Level.ERROR, SUMMARY, prefix + " " + method + " " + ExchangeMasking.url(url, options)
                 + " → 0 结果=组装或签名阶段失败 原因=" + reason);
     }
 
@@ -220,7 +220,7 @@ final class ExchangeLogging {
         if (!isEnabled()) {
             return;
         }
-        log(Level.ERROR, SUMMARY, prefix + " " + method + " " + url
+        log(Level.ERROR, SUMMARY, prefix + " " + method + " " + ExchangeMasking.url(url, options)
                 + " → 0 结果=令牌获取失败 原因=" + reason);
     }
 

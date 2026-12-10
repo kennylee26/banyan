@@ -17,9 +17,14 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.ConcurrentMessageListenerContainer;
+import org.springframework.kafka.listener.ConsumerRecordRecoverer;
 import org.springframework.kafka.listener.ContainerProperties;
+import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.util.backoff.FixedBackOff;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +44,9 @@ public final class KafkaMqBackend implements MqBackend {
 
     /** 后端类型标识。 */
     private static final String TYPE = "kafka";
+
+    /** 未配置 maxRetryTimes 时的默认重试次数。 */
+    private static final int DEFAULT_RETRY_TIMES = 3;
 
     /** 发送模板。 */
     private final KafkaTemplate<String, String> template;
@@ -91,7 +99,6 @@ public final class KafkaMqBackend implements MqBackend {
 
     @Override
     public void registerConsumer(MqConsumerDefinition definition, MqConsumerHandler handler) {
-        warnUnsupportedRetry(definition);
         ContainerProperties properties = new ContainerProperties(definition.getTopic());
         properties.setGroupId(definition.getGroup());
         properties.setMessageListener((org.springframework.kafka.listener.MessageListener<String, String>)
@@ -126,6 +133,24 @@ public final class KafkaMqBackend implements MqBackend {
         ConcurrentMessageListenerContainer<String, String> container =
                 new ConcurrentMessageListenerContainer<>(consumerFactory, properties);
         container.setConcurrency(concurrency);
+        // 有限重试后转发死信并提交原 offset：既不在分区上无限阻塞，也不静默丢消息
+        int maxRetries = definition.getMaxRetryTimes() >= 0
+                ? definition.getMaxRetryTimes() : DEFAULT_RETRY_TIMES;
+        DeadLetterPublishingRecoverer publisher = new DeadLetterPublishingRecoverer(template);
+        publisher.setFailIfSendResultIsError(true);
+        publisher.setWaitForSendResultTimeout(Duration.ofSeconds(5));
+        ConsumerRecordRecoverer recoverer = (record, ex) -> {
+            // 死信尽力投递；目标 topic 不可用时跳过该消息，避免卡住分区
+            try {
+                publisher.accept(record, ex);
+                log.error("Kafka 消费重试耗尽，已转发死信: topic={}, partition={}, offset={}",
+                        record.topic(), record.partition(), record.offset());
+            } catch (RuntimeException sendFailure) {
+                log.error("Kafka 死信投递失败，跳过该消息: topic={}, partition={}, offset={}",
+                        record.topic(), record.partition(), record.offset(), sendFailure);
+            }
+        };
+        container.setCommonErrorHandler(new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, maxRetries)));
         container.start();
         log.info(Messages.get(ErrorCode.MQ_KAFKA_CONSUMER_STARTED,
                 definition.getTopic(), definition.getGroup(), definition.getConcurrency()));
@@ -134,13 +159,6 @@ public final class KafkaMqBackend implements MqBackend {
     private static void addHeader(ProducerRecord<String, String> record, String name, String value) {
         if (value != null) {
             record.headers().add(name, value.getBytes(StandardCharsets.UTF_8));
-        }
-    }
-
-    static void warnUnsupportedRetry(MqConsumerDefinition definition) {
-        if (definition.getMaxRetryTimes() >= 0) {
-            log.warn(Messages.get(ErrorCode.MQ_KAFKA_RETRY_UNSUPPORTED,
-                    definition.getTopic(), definition.getGroup()));
         }
     }
 

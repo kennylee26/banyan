@@ -29,6 +29,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class PipelineFailureTest {
 
+    /** 异常消息里的查询串按日志脱敏，签名/令牌不外泄。 */
+    @Test
+    void exceptionMessageMasksQueryCredentials() {
+        // given
+        ThirdPartyClient client = TestClients.builder("demo")
+                .baseUrl("https://api.example.com")
+                .transport(new ScriptedTransport().respond(500, Map.of(), "boom"))
+                .build();
+
+        // when
+        ThirdPartyException exception = assertThrows(ThirdPartyException.class,
+                () -> client.execute(HttpRequestSpec.get("/orders").query("sign", "secret-value"), String.class));
+
+        // then
+        assertFalse(exception.getMessage().contains("secret-value"));
+        assertTrue(exception.getMessage().contains("***"));
+    }
+
     /** 签名函数抛异常：抛异常、不发请求、不重试、快照含已组装但未签名的请求。 */
     @Test
     void signerFailureThrowsWithoutSending() {

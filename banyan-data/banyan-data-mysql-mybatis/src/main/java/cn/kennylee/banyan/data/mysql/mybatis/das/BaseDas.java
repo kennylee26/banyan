@@ -470,26 +470,25 @@ public abstract class BaseDas<T extends Identifiable<P>, P extends Serializable>
     }
 
     /**
-     * 把排序字段解析成数据库列名：实体属性名（驼峰）映射到 {@code @TableField} 声明的列名；
-     * 已是列名或无法识别时原样返回，保留对原生 SQL 表达式的兼容。
+     * 把排序字段解析成数据库列名：只接受实体属性名（驼峰）或已声明的列名；
+     * 未命中直接拒绝，避免把调用方传入的表达式拼进 ORDER BY。
      *
      * @param field 排序字段
-     * @return 数据库列名或原值
+     * @return 数据库列名
      */
     private String sortColumn(String field) {
         TableInfo tableInfo = TableInfoHelper.getTableInfo(getEntityClass());
-        if (tableInfo == null) {
-            return field;
-        }
-        if (field.equals(tableInfo.getKeyProperty())) {
-            return tableInfo.getKeyColumn();
-        }
-        for (TableFieldInfo fieldInfo : tableInfo.getFieldList()) {
-            if (field.equals(fieldInfo.getProperty())) {
-                return fieldInfo.getColumn();
+        if (tableInfo != null) {
+            if (field.equals(tableInfo.getKeyProperty())) {
+                return tableInfo.getKeyColumn();
+            }
+            for (TableFieldInfo fieldInfo : tableInfo.getFieldList()) {
+                if (field.equals(fieldInfo.getProperty())) {
+                    return fieldInfo.getColumn();
+                }
             }
         }
-        return field;
+        throw new BanyanException(ErrorCode.UNKNOWN_PROPERTY, field);
     }
 
     /**

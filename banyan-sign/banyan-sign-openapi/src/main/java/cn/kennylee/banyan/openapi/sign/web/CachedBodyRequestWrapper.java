@@ -7,10 +7,10 @@ import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
-import org.springframework.util.StreamUtils;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
@@ -35,6 +35,9 @@ public class CachedBodyRequestWrapper extends HttpServletRequestWrapper {
     public static final String PLAIN_BODY_ATTRIBUTE =
             CachedBodyRequestWrapper.class.getName() + ".PLAIN_BODY";
 
+    /** 可缓存请求体上限：验签报文通常很小，超过即拒绝，防止匿名大报文打满堆。 */
+    private static final int MAX_BODY_BYTES = 1024 * 1024;
+
     /** 原始请求体。 */
     private final byte[] cachedBody;
 
@@ -42,11 +45,11 @@ public class CachedBodyRequestWrapper extends HttpServletRequestWrapper {
      * 读取并缓存请求体。
      *
      * @param request 原始请求
-     * @throws IOException 读取失败
+     * @throws IOException 读取失败或请求体超过上限
      */
     public CachedBodyRequestWrapper(HttpServletRequest request) throws IOException {
         super(request);
-        this.cachedBody = StreamUtils.copyToByteArray(request.getInputStream());
+        this.cachedBody = readBody(request.getInputStream());
         setAttribute(CACHED_BODY_ATTRIBUTE, cachedBody);
     }
 
@@ -80,6 +83,22 @@ public class CachedBodyRequestWrapper extends HttpServletRequestWrapper {
     private Charset charset() {
         String encoding = getCharacterEncoding();
         return Strings.isBlank(encoding) ? StandardCharsets.UTF_8 : Charset.forName(encoding);
+    }
+
+    /** 读取请求体，超过上限立即中断。 */
+    private static byte[] readBody(ServletInputStream input) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            total += read;
+            if (total > MAX_BODY_BYTES) {
+                throw new BodyTooLargeException("请求体超过 " + MAX_BODY_BYTES + " 字节");
+            }
+            out.write(buffer, 0, read);
+        }
+        return out.toByteArray();
     }
 
     /**

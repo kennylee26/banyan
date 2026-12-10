@@ -16,10 +16,13 @@ public final class CacheScripts {
             return 0
             """;
 
-    /** 自增并判等：ARGV[1]=增量，ARGV[2]=TTL 毫秒（{@code <=0} 不过期），ARGV[3]=期望值。 */
+    /**
+     * 自增并判等：ARGV[1]=增量，ARGV[2]=TTL 毫秒（{@code <=0} 不过期），ARGV[3]=期望值。
+     * TTL 只在 key 初次创建时设置，后续自增不刷新，否则持续重试会让计数永不过期。
+     */
     public static final String CHECK_AND_INCREMENT = """
             local value = redis.call('incrby', KEYS[1], ARGV[1])
-            if tonumber(ARGV[2]) > 0 then
+            if tonumber(ARGV[2]) > 0 and redis.call('pttl', KEYS[1]) < 0 then
                 redis.call('pexpire', KEYS[1], ARGV[2])
             end
             if value == tonumber(ARGV[3]) then

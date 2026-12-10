@@ -18,6 +18,7 @@ import cn.kennylee.banyan.thirdparty.fallback.Fallback;
 import cn.kennylee.banyan.thirdparty.json.ThirdPartyJsonCodec;
 import cn.kennylee.banyan.thirdparty.json.JsonNode;
 import cn.kennylee.banyan.thirdparty.json.TypeReference;
+import cn.kennylee.banyan.thirdparty.log.ExchangeMasking;
 import cn.kennylee.banyan.thirdparty.retry.RetryDecision;
 import cn.kennylee.banyan.thirdparty.retry.RetryDecisions;
 import cn.kennylee.banyan.thirdparty.retry.RetryOperation;
@@ -90,7 +91,7 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
         this.hooks = definition.getHooks();
         // 未提供传输实现时用核心模块的默认 JDK 传输
         this.transport = definition.getTransport() == null
-                ? new JdkExchangeHttpClient()
+                ? defaultTransport(definition.getConnectTimeout())
                 : definition.getTransport();
         this.retryStrategy = castStrategy(definition.getRetryStrategy());
         this.logging = new ExchangeLogging(definition.getLogOptions(), definition.getLogger());
@@ -101,6 +102,18 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
         return (RetryStrategy<ExchangeResult<?>>) (strategy == null
                 ? new SimpleRetryStrategy<ExchangeResult<?>>()
                 : strategy);
+    }
+
+    /** 未指定传输时按客户端连接超时构造默认 JDK 传输，避免实例级 3 秒默认值盖掉客户端配置。 */
+    private static ExchangeHttpClient defaultTransport(Duration connectTimeout) {
+        return connectTimeout == null
+                ? new JdkExchangeHttpClient()
+                : JdkExchangeHttpClient.withConnectTimeout(connectTimeout);
+    }
+
+    /** 异常摘要里的地址脱敏，查询串中的签名/令牌不进异常消息。 */
+    private String maskedUrl(String url) {
+        return ExchangeMasking.url(url, definition.getLogOptions());
     }
 
     @Override
@@ -438,8 +451,8 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
                         failure, "组装或签名阶段失败"));
                 throw ThirdPartyException.of(definition.getName(), failure,
                         ErrorCode.THIRDPARTY_SIGN_FAILED, e)
-                        .withSummary(request.method(), unsignedUrl(request, state.spec), 0, attemptNumber,
-                                state.lastDurationMillis)
+                        .withSummary(request.method(), maskedUrl(unsignedUrl(request, state.spec)),
+                                0, attemptNumber, state.lastDurationMillis)
                         .withSnapshot(state.buildSnapshot());
             }
 
@@ -462,7 +475,7 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
                 ThirdPartyException exception = ThirdPartyException.of(definition.getName(), failure,
                         ErrorCode.THIRDPARTY_CALL_FAILED, e)
                         .asRetryable()
-                        .withSummary(request.method(), fullUrl(request), 0, attemptNumber,
+                        .withSummary(request.method(), maskedUrl(fullUrl(request)), 0, attemptNumber,
                                 state.lastDurationMillis)
                         .withSnapshot(state.buildSnapshot());
                 throw exception;
@@ -488,7 +501,7 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
                         failure.getCategory() == FailureCategory.UNPARSEABLE
                                 ? ErrorCode.THIRDPARTY_RESPONSE_UNPARSEABLE
                                 : ErrorCode.THIRDPARTY_CALL_FAILED, null)
-                        .withSummary(request.method(), fullUrl(request), rawResponse.getStatus(),
+                        .withSummary(request.method(), maskedUrl(fullUrl(request)), rawResponse.getStatus(),
                                 attemptNumber, state.lastDurationMillis)
                         .withSnapshot(state.buildSnapshot());
                 if (retryable) {
@@ -508,7 +521,7 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
                         state.lastDurationMillis, unparseable, "响应无法解析"));
                 throw ThirdPartyException.of(definition.getName(), unparseable,
                         ErrorCode.THIRDPARTY_RESPONSE_UNPARSEABLE, e)
-                        .withSummary(request.method(), fullUrl(request), rawResponse.getStatus(),
+                        .withSummary(request.method(), maskedUrl(fullUrl(request)), rawResponse.getStatus(),
                                 attemptNumber, state.lastDurationMillis)
                         .withSnapshot(state.buildSnapshot());
             }

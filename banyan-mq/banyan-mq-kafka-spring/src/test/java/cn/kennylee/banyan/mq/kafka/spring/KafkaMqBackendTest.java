@@ -151,28 +151,6 @@ class KafkaMqBackendTest {
     }
 
     @Test
-    void warnsWhenMaxRetryTimesConfigured() {
-        // given
-        Logger logger = (Logger) LoggerFactory.getLogger(KafkaMqBackend.class);
-        ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        logger.addAppender(appender);
-        MqConsumerDefinition definition = MqConsumerDefinition.builder()
-                .instance("kafka").topic("orders").group("order-consumer").maxRetryTimes(3).build();
-
-        try {
-            // when
-            KafkaMqBackend.warnUnsupportedRetry(definition);
-
-            // then
-            assertEquals(1, appender.list.size());
-            assertTrue(appender.list.get(0).getFormattedMessage().contains("maxRetryTimes"));
-        } finally {
-            logger.detachAppender(appender);
-        }
-    }
-
-    @Test
     void skipsNullHeaderValues() {
         // given
         ConsumerRecord<String, String> record = new ConsumerRecord<>("orders", 0, 0L, null, "x");

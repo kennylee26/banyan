@@ -67,6 +67,18 @@ class AbstractDasQueryStrategyTest {
         assertTrue(ex.getMessage().contains("unknown"));
     }
 
+    /** 普通字段名恰好以后缀结尾时按等值处理，不被误截成更短的属性。 */
+    @Test
+    void treatsFieldsEndingWithSuffixAsEquality() {
+        // when
+        List<String> criteria = new RecordingStrategy()
+                .parse(Map.of("age", 18), Demo.class);
+
+        // then
+        assertTrue(criteria.contains("EQ:db_age=18"));
+        assertTrue(criteria.stream().noneMatch(c -> c.startsWith("GE:")));
+    }
+
     /** 分派全部 14 个操作符。 */
     @Test
     void dispatchesAllFourteenOperators() {

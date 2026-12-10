@@ -61,6 +61,12 @@ public abstract class AbstractDasQueryStrategy<E, T, C, Q> implements DasQuerySt
             String field = entry.getKey();
             CondOperation operation = CondOperation.match(field);
             String propName = operation.subFieldNameCamelCase(field);
+            // 后缀剥离后不是属性、但原字段本身是属性时按等值处理，避免 age→a、phone→pho 之类误截
+            if (operation != CondOperation.EQ && !propertyExists(entityClass, propName)
+                    && propertyExists(entityClass, field)) {
+                operation = CondOperation.EQ;
+                propName = field;
+            }
             assertPropertyExists(entityClass, propName);
             result.computeIfAbsent(propName, key -> new ArrayList<>())
                     .add(new QueryCriteria(propName, operation, entry.getValue()));
@@ -166,15 +172,22 @@ public abstract class AbstractDasQueryStrategy<E, T, C, Q> implements DasQuerySt
 
     /** 校验属性在实体上存在。 */
     private void assertPropertyExists(Class<T> entityClass, String propName) {
+        if (!propertyExists(entityClass, propName)) {
+            throw new BanyanException(ErrorCode.UNKNOWN_PROPERTY, propName);
+        }
+    }
+
+    /** 属性是否在实体（含父类）上声明。 */
+    private boolean propertyExists(Class<T> entityClass, String propName) {
         for (Class<?> current = entityClass; current != null && current != Object.class;
                 current = current.getSuperclass()) {
             for (Field field : current.getDeclaredFields()) {
                 if (field.getName().equals(propName)) {
-                    return;
+                    return true;
                 }
             }
         }
-        throw new BanyanException(ErrorCode.UNKNOWN_PROPERTY, propName);
+        return false;
     }
 
     /**

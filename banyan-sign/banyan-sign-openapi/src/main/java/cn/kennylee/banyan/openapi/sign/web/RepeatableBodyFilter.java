@@ -37,7 +37,11 @@ public class RepeatableBodyFilter extends OncePerRequestFilter {
         }
         log.trace("包装请求体以支持重复读取: method={}, path={}",
                 request.getMethod(), request.getRequestURI());
-        filterChain.doFilter(new CachedBodyRequestWrapper(request), response);
+        try {
+            filterChain.doFilter(new CachedBodyRequestWrapper(request), response);
+        } catch (BodyTooLargeException e) {
+            response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, e.getMessage());
+        }
     }
 
     /** 是否为文件上传请求。 */
