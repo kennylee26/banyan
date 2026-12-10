@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -32,6 +33,10 @@ public class BanyanFallbackExceptionAdvice {
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handle(Exception exception) {
+        // 框架异常（404、405、415 等）实现 ErrorResponse，保留其原始状态码，不被兜底转成 200
+        if (exception instanceof ErrorResponse errorResponse) {
+            return ResponseEntity.status(errorResponse.getStatusCode()).body(errorResponse.getBody());
+        }
         return MvcErrorResponses.warn(log, resultFactory, ErrorCode.SPRING_MVC_INTERNAL_ERROR, exception);
     }
 }

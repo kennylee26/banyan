@@ -49,6 +49,21 @@ class IdProviderTest {
         assertTrue(second > first);
     }
 
+    /** 两个实例的 Long 序列不重叠，避免同毫秒取到相同种子。 */
+    @Test
+    void longIdsDoNotCollideAcrossInstances() {
+        // given
+        IdProvider first = new UuidIdProvider();
+        IdProvider second = new UuidIdProvider();
+
+        // when
+        long a = first.nextLongId();
+        long b = second.nextLongId();
+
+        // then
+        assertNotEquals(a, b);
+    }
+
     /** 自定义实现可替换默认实现。 */
     @Test
     void customImplementationCanReplaceDefault() {

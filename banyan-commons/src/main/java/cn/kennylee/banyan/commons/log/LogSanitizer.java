@@ -3,6 +3,7 @@ package cn.kennylee.banyan.commons.log;
 import cn.kennylee.banyan.commons.util.CollUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -47,8 +48,14 @@ public final class LogSanitizer {
         return sorted.toString();
     }
 
+    /** 常见敏感字段名，body 里出现时替换其字符串值。 */
+    private static final Pattern SENSITIVE_BODY_FIELD = Pattern.compile(
+            "(\"(?:password|passwd|pwd|token|accessToken|refreshToken|secret|clientSecret"
+                    + "|apiKey|signature|sign)\"\\s*:\\s*)\"([^\"]*)\"",
+            Pattern.CASE_INSENSITIVE);
+
     /**
-     * 格式化 body，超长时截断。
+     * 格式化 body：敏感字段脱敏后按上限截断。
      *
      * @param body    body 文本
      * @param options 日志配置
@@ -56,6 +63,7 @@ public final class LogSanitizer {
      */
     public static String body(String body, LoggingOptions options) {
         String text = body == null ? "" : body;
+        text = SENSITIVE_BODY_FIELD.matcher(text).replaceAll("$1\"***\"");
         int limit = Math.max(0, options.getMaxBodyLength());
         return text.length() <= limit ? text
                 : text.substring(0, limit) + TRUNCATED;

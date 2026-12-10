@@ -3,6 +3,7 @@ package cn.kennylee.banyan.excel.parser.fastexcel;
 import cn.idev.excel.ExcelWriter;
 import cn.idev.excel.FastExcel;
 import cn.idev.excel.annotation.ExcelProperty;
+import cn.idev.excel.annotation.format.NumberFormat;
 import cn.kennylee.banyan.excel.parser.ParseResult;
 import cn.kennylee.banyan.excel.parser.SheetRef;
 import org.junit.jupiter.api.AfterEach;
@@ -25,6 +26,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @since 0.1.0
  */
 class FastExcelReaderTest {
+
+    /** 带显示格式的金额行：3.7 以 0 格式显示为 4，读回仍应是 3.7。 */
+    public static class FormattedRow {
+
+        @ExcelProperty("金额")
+        @NumberFormat("0")
+        private BigDecimal amount;
+
+        public BigDecimal getAmount() {
+            return amount;
+        }
+
+        public void setAmount(BigDecimal amount) {
+            this.amount = amount;
+        }
+    }
 
     private final List<File> tempFiles = new ArrayList<>();
 
@@ -51,6 +68,23 @@ class FastExcelReaderTest {
         assertEquals(5, rows.size());
         assertEquals("ORD-1", rows.get(0).getOrderNo());
         assertEquals(0, new BigDecimal("10.50").compareTo(rows.get(0).getAmount()));
+    }
+
+    @Test
+    @DisplayName("按原生数值读取，不受显示格式舍入")
+    void readsOriginalNumberBeforeDisplayFormat() {
+        // given
+        File file = tempFile(".xlsx");
+        FormattedRow row = new FormattedRow();
+        row.setAmount(new BigDecimal("3.7"));
+        FastExcel.write(file, FormattedRow.class).sheet("金额").doWrite(List.of(row));
+
+        // when
+        List<FormattedRow> rows = new ArrayList<>();
+        FastExcelParsers.xlsx(FormattedRow.class).read(file, batch -> rows.addAll(batch.rows()));
+
+        // then
+        assertEquals(0, new BigDecimal("3.7").compareTo(rows.get(0).getAmount()));
     }
 
     @Test

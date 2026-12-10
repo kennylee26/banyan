@@ -93,6 +93,49 @@ final class ValueConverters {
         throw new BanyanException(ErrorCode.PARSE_CONFIG_INVALID, "fieldType:" + type.getSimpleName());
     }
 
+    /**
+     * 把原生单元格值转换成目标类型；数字直接取原生值，避免按显示格式字符串舍入。
+     *
+     * @param raw  原生值
+     * @param type 目标字段类型
+     * @return 转换后的值
+     */
+    static Object convert(Object raw, Class<?> type) {
+        if (raw == null) {
+            return null;
+        }
+        if (type == String.class) {
+            return String.valueOf(raw);
+        }
+        if (raw instanceof BigDecimal number) {
+            if (type == BigDecimal.class || type == Object.class) {
+                return number;
+            }
+            if (type == int.class || type == Integer.class) {
+                return number.intValue();
+            }
+            if (type == long.class || type == Long.class) {
+                return number.longValue();
+            }
+            if (type == double.class || type == Double.class) {
+                return number.doubleValue();
+            }
+            if (type == float.class || type == Float.class) {
+                return number.floatValue();
+            }
+            if (type == short.class || type == Short.class) {
+                return number.shortValue();
+            }
+            if (type == byte.class || type == Byte.class) {
+                return number.byteValue();
+            }
+        }
+        if (type.isInstance(raw)) {
+            return raw;
+        }
+        return convert(String.valueOf(raw), type);
+    }
+
     private static boolean parseBoolean(String value) {
         if ("1".equals(value) || "是".equals(value)) {
             return true;

@@ -44,7 +44,26 @@ final class RemoteTimeoutResolver {
         if (properties == null) {
             return null;
         }
+        // OpenFeign 4.x 按 contextId 查配置；contextId 未命中再回落到 name
+        FeignClientProperties.FeignClientConfiguration byContextId =
+                properties.getConfig().get(definition.contextId());
+        if (byContextId != null) {
+            return byContextId;
+        }
         return properties.getConfig().get(definition.name());
+    }
+
+    /**
+     * 是否跟随重定向，未配置时默认 true。
+     *
+     * @param definition 客户端描述
+     * @param properties 原生配置
+     * @return 是否跟随重定向
+     */
+    static boolean followRedirects(RemoteClientDefinition definition, FeignClientProperties properties) {
+        FeignClientProperties.FeignClientConfiguration config = nativeConfig(definition, properties);
+        Boolean value = config == null ? null : config.isFollowRedirects();
+        return value == null || value;
     }
 
     /**

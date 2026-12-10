@@ -70,11 +70,16 @@ abstract class AbstractFastExcelRowWriter<T> implements ExcelRowWriter<T> {
                 line.add(null);
             }
             for (Map.Entry<String, Object> entry : map.entrySet()) {
-                line.set(columnIndex(entry.getKey()), entry.getValue());
+                line.set(columnIndex(entry.getKey()), protectValue(entry.getValue()));
             }
             result.add(line);
         }
         return result;
+    }
+
+    /** 写出前的值保护：默认原样，子类可按格式覆盖（如 CSV 公式转义）。 */
+    protected Object protectValue(Object value) {
+        return value;
     }
 
     private static int columnIndex(String column) {

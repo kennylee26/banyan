@@ -62,6 +62,7 @@ public final class FastExcelRowReader<T> implements ExcelRowReader<T> {
             builder.registerReadListener(rawListener);
         } else {
             this.listener = new SinkListener<>(context);
+            builder.readDefaultReturn(ReadDefaultReturnEnum.READ_CELL_DATA);
             builder.registerReadListener(listener);
         }
         if (context.format() == ParseFormat.CSV) {
@@ -98,7 +99,7 @@ public final class FastExcelRowReader<T> implements ExcelRowReader<T> {
     /**
      * 把 FastExcel 的逐行回调转成批次推进。
      */
-    private static final class SinkListener<T> implements ReadListener<Map<Integer, String>> {
+    private static final class SinkListener<T> implements ReadListener<Map<Integer, ReadCellData<?>>> {
 
         private final ReaderContext<T> context;
 
@@ -128,7 +129,7 @@ public final class FastExcelRowReader<T> implements ExcelRowReader<T> {
         }
 
         @Override
-        public void invoke(Map<Integer, String> row, AnalysisContext analysisContext) {
+        public void invoke(Map<Integer, ReadCellData<?>> row, AnalysisContext analysisContext) {
             if (stopped) {
                 return;
             }
@@ -136,10 +137,15 @@ public final class FastExcelRowReader<T> implements ExcelRowReader<T> {
                 throw new BanyanException(ErrorCode.PARSE_FAILED,
                     new IllegalStateException("未读取到表头，无法建立列映射"));
             }
+            // 表头存在但没有任何列匹配到字段时拒绝，避免返回一堆空对象（双表头会在多次回调后才有映射）
+            if (!mapper.hasColumns()) {
+                throw new BanyanException(ErrorCode.PARSE_FAILED,
+                    new IllegalStateException("表头没有任何列匹配到字段"));
+            }
             int rowIndex = rowIndex(analysisContext);
             T mapped;
             try {
-                mapped = mapper.map(row);
+                mapped = mapper.mapCells(row);
             } catch (RuntimeException e) {
                 handleConvertError(rowIndex, e);
                 return;

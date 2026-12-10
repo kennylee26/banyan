@@ -29,4 +29,17 @@ public final class FastExcelCsvRowWriter<T> extends AbstractFastExcelRowWriter<T
     public void nextSheet() {
         // CSV 无多 sheet 概念，忽略切换。
     }
+
+    /** CSV 里以公式字符开头的字符串加单引号，避免被表格软件当公式执行。 */
+    @Override
+    protected Object protectValue(Object value) {
+        if (value instanceof String text && !text.isEmpty()) {
+            char first = text.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@'
+                    || first == '\t' || first == '\r') {
+                return "'" + text;
+            }
+        }
+        return value;
+    }
 }

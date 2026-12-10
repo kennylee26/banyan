@@ -19,6 +19,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class LogSanitizerTest {
 
+    /** body 里的敏感字段被脱敏。 */
+    @Test
+    void masksSensitiveBodyFields() {
+        // given
+        LoggingOptions options = new LoggingOptions();
+
+        // when
+        String masked = LogSanitizer.body("{\"password\":\"p@ss\",\"name\":\"x\"}", options);
+
+        // then
+        assertFalse(masked.contains("p@ss"));
+        assertTrue(masked.contains("***"));
+        assertTrue(masked.contains("name"));
+    }
+
     /** 敏感头默认脱敏，忽略头完全不打印。 */
     @Test
     void masksSensitiveHeadersAndSkipsIgnoredHeaders() {

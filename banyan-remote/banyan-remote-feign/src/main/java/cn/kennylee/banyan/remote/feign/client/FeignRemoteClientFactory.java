@@ -61,6 +61,11 @@ public class FeignRemoteClientFactory implements RemoteClientFactory {
      * @return Feign 的选项
      */
     private Request.Options effectiveOptions(RemoteClientDefinition definition, String name) {
+        // 使用方注册了自定义 Options 时不再覆盖
+        Request.Options custom = context.getBeanProvider(Request.Options.class).getIfAvailable();
+        if (custom != null) {
+            return custom;
+        }
         FeignClientProperties properties = context.getBeanProvider(FeignClientProperties.class).getIfAvailable();
         RemoteFeignProperties remote = context.getBeanProvider(RemoteFeignProperties.class).getIfAvailable();
         RemoteFeignProperties defaults = new RemoteFeignProperties();
@@ -68,8 +73,9 @@ public class FeignRemoteClientFactory implements RemoteClientFactory {
         int globalRead = remote == null ? defaults.getReadTimeout() : remote.getReadTimeout();
         RemoteTimeoutResolver.Timeouts timeouts = RemoteTimeoutResolver.resolve(
                 definition.withName(name), properties, globalConnect, globalRead);
+        boolean followRedirects = RemoteTimeoutResolver.followRedirects(definition, properties);
         return new Request.Options(timeouts.connectTimeout(), TimeUnit.MILLISECONDS,
-                timeouts.readTimeout(), TimeUnit.MILLISECONDS, true);
+                timeouts.readTimeout(), TimeUnit.MILLISECONDS, followRedirects);
     }
 
     /**

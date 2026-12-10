@@ -40,6 +40,9 @@ public class LoggingFeignDecoder implements Decoder {
 
     @Override
     public Object decode(Response response, Type type) throws IOException {
+        if (!log.isDebugEnabled()) {
+            return delegate.decode(response, type);
+        }
         if (response.body() == null) {
             log(response, "");
             return delegate.decode(response, type);

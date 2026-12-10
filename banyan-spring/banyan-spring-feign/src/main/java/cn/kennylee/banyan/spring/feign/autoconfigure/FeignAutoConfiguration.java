@@ -2,6 +2,7 @@ package cn.kennylee.banyan.spring.feign.autoconfigure;
 
 import cn.kennylee.banyan.spring.feign.interceptor.FeignRequestLogInterceptor;
 import cn.kennylee.banyan.spring.feign.interceptor.ForwardHeadersInterceptor;
+import cn.kennylee.banyan.spring.feign.interceptor.HeaderContextCleanupFilter;
 import cn.kennylee.banyan.spring.feign.logging.LoggingFeignDecoderCustomizer;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -63,5 +64,17 @@ public class FeignAutoConfiguration {
             havingValue = "true")
     public ForwardHeadersInterceptor forwardHeadersInterceptor(FeignProperties properties) {
         return new ForwardHeadersInterceptor(properties);
+    }
+
+    /**
+     * 请求结束清理出站 header 上下文，避免线程复用导致跨请求 header 泄漏。
+     *
+     * @return 清理 filter
+     */
+    @Bean
+    @ConditionalOnClass(org.springframework.web.filter.OncePerRequestFilter.class)
+    @ConditionalOnMissingBean(HeaderContextCleanupFilter.class)
+    public HeaderContextCleanupFilter headerContextCleanupFilter() {
+        return new HeaderContextCleanupFilter();
     }
 }

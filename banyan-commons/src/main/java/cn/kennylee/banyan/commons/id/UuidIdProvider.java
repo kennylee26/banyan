@@ -12,8 +12,8 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class UuidIdProvider implements IdProvider {
 
-    /** 进程内自增序列，用于 Long 主键。 */
-    private final AtomicLong sequence = new AtomicLong(System.currentTimeMillis() & Long.MAX_VALUE);
+    /** 进程内自增序列，用于 Long 主键；类级共享，避免多实例同毫秒取到相同种子。 */
+    private static final AtomicLong SEQUENCE = new AtomicLong(System.currentTimeMillis() & Long.MAX_VALUE);
 
     /**
      * 生成 String 类型主键。
@@ -32,6 +32,6 @@ public class UuidIdProvider implements IdProvider {
      */
     @Override
     public long nextLongId() {
-        return sequence.incrementAndGet();
+        return SEQUENCE.incrementAndGet();
     }
 }

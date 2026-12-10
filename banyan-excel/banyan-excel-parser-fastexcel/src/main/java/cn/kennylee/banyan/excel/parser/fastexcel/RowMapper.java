@@ -58,6 +58,11 @@ final class RowMapper<T> {
         return new RowMapper<>(constructor, Map.copyOf(columnFields));
     }
 
+    /** 是否有任何列映射到字段。 */
+    boolean hasColumns() {
+        return !columnFields.isEmpty();
+    }
+
     /**
      * 把一行列值映射成目标对象。
      *
@@ -77,6 +82,37 @@ final class RowMapper<T> {
                 continue;
             }
             Object value = ValueConverters.convert(entry.getValue(), field.getType());
+            if (value == null) {
+                continue;
+            }
+            try {
+                field.set(instance, value);
+            } catch (IllegalAccessException e) {
+                throw new BanyanException(ErrorCode.PARSE_FAILED, e);
+            }
+        }
+        return instance;
+    }
+
+    /**
+     * 把一行原生单元格值映射成目标对象，避免按显示格式取字符串导致数值舍入。
+     *
+     * @param row 列索引 → 单元格数据
+     * @return 目标对象
+     */
+    T mapCells(Map<Integer, ReadCellData<?>> row) {
+        T instance;
+        try {
+            instance = constructor.newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new BanyanException(ErrorCode.PARSE_FAILED, e);
+        }
+        for (Map.Entry<Integer, ReadCellData<?>> entry : row.entrySet()) {
+            Field field = columnFields.get(entry.getKey());
+            if (field == null) {
+                continue;
+            }
+            Object value = ValueConverters.convert(CellValues.toValue(entry.getValue()), field.getType());
             if (value == null) {
                 continue;
             }

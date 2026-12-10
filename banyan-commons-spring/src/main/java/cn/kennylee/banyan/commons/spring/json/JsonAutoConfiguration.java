@@ -1,6 +1,7 @@
 package cn.kennylee.banyan.commons.spring.json;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -15,7 +16,7 @@ import org.springframework.context.annotation.Bean;
  * @since 0.1.0
  */
 @AutoConfiguration
-@ConditionalOnClass(ObjectMapper.class)
+@ConditionalOnClass({ObjectMapper.class, JavaTimeModule.class})
 @ConditionalOnProperty(prefix = "banyan.json", name = "enabled", matchIfMissing = true)
 public class JsonAutoConfiguration {
 

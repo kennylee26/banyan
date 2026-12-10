@@ -125,7 +125,12 @@ public class LifecycleLogger {
     private String banner(String applicationName, String profiles) {
         String custom = properties.getLifecycle().getBanner();
         String template = Strings.isBlank(custom) ? Messages.get(ErrorCode.LOG_BANNER) : custom;
-        return MessageFormat.format(template, applicationName, profiles);
+        try {
+            return MessageFormat.format(template, applicationName, profiles);
+        } catch (IllegalArgumentException e) {
+            // 自定义 banner 含未转义花括号时回落原文，不能因一行日志让应用启动失败
+            return template;
+        }
     }
 
     /** 空白转 N/A。 */
