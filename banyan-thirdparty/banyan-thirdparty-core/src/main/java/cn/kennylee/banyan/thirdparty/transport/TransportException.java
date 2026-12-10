@@ -5,6 +5,7 @@ import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
 import java.net.http.HttpTimeoutException;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -62,6 +63,20 @@ public class TransportException extends RuntimeException {
     }
 
     /**
+     * 构造归类为读取超时的传输异常。
+     *
+     * <p>供自定义传输实现显式标注超时使用：底层 HTTP 客户端的超时异常类型不在自动识别
+     * 范围内时，用本工厂即可保证归类正确。</p>
+     *
+     * @param cause 原始异常，非空
+     * @return 传输异常
+     */
+    public static TransportException timeout(Throwable cause) {
+        return new TransportException(TransportFailure.TIMEOUT,
+                Objects.requireNonNull(cause, "原始异常不能为空"));
+    }
+
+    /**
      * 按异常类型归类。
      *
      * @param cause 原始异常
@@ -77,9 +92,19 @@ public class TransportException extends RuntimeException {
         if (cause instanceof ConnectException || cause instanceof UnknownHostException) {
             return TransportFailure.CONNECT;
         }
+        // 自定义 HTTP 客户端（OkHttp / Apache 等）的超时异常类型不在上面的 JDK 类型里，
+        // 按类名或消息兜底识别（OkHttp 读超时会抛 InterruptedIOException，消息为 "timeout"）；
+        // 显式 timeout(...) 仍是更可靠的标注方式
+        if (cause.getClass().getSimpleName().toLowerCase(Locale.ROOT).contains("timeout")) {
+            return TransportFailure.TIMEOUT;
+        }
+        if (cause.getMessage() != null
+                && cause.getMessage().toLowerCase(Locale.ROOT).contains("timeout")) {
+            return TransportFailure.TIMEOUT;
+        }
         // JDK HttpClient 把连接阶段的超时包在 IOException 里，消息含 connect 字样
         if (cause instanceof IOException && cause.getMessage() != null
-                && cause.getMessage().toLowerCase().contains("connect")) {
+                && cause.getMessage().toLowerCase(Locale.ROOT).contains("connect")) {
             return TransportFailure.CONNECT;
         }
         return TransportFailure.OTHER;

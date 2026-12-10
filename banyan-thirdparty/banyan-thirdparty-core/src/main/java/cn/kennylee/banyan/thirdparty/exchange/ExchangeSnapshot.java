@@ -5,6 +5,7 @@ import cn.kennylee.banyan.commons.util.CollUtils;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -96,6 +97,12 @@ public final class ExchangeSnapshot {
     /** 实际发生的令牌失效重试次数。 */
     private final int authRetries;
 
+    /** 本次生效的读取超时；未设置时为 null。 */
+    private final Duration readTimeout;
+
+    /** 本次生效的连接超时；未设置时为 null。 */
+    private final Duration connectTimeout;
+
     /** 是否走了降级。 */
     private final boolean degraded;
 
@@ -127,6 +134,8 @@ public final class ExchangeSnapshot {
         this.attempts = builder.attempts;
         this.maxAttempts = builder.maxAttempts;
         this.authRetries = builder.authRetries;
+        this.readTimeout = builder.readTimeout;
+        this.connectTimeout = builder.connectTimeout;
         this.degraded = builder.degraded;
         this.attemptRecords = Collections.unmodifiableList(new ArrayList<>(builder.attemptRecords));
     }
@@ -370,6 +379,24 @@ public final class ExchangeSnapshot {
     }
 
     /**
+     * 获取本次生效的读取超时。
+     *
+     * @return 读取超时；未设置时为 null
+     */
+    public Duration getReadTimeout() {
+        return readTimeout;
+    }
+
+    /**
+     * 获取本次生效的连接超时。
+     *
+     * @return 连接超时；未设置时为 null
+     */
+    public Duration getConnectTimeout() {
+        return connectTimeout;
+    }
+
+    /**
      * 是否走了降级。
      *
      * @return true 表示结果来自降级
@@ -393,6 +420,7 @@ public final class ExchangeSnapshot {
                 + ", status=" + status + ", durationMs=" + durationMillis
                 + ", totalDurationMs=" + totalDurationMillis + ", attempts=" + attempts
                 + ", maxAttempts=" + maxAttempts + ", authRetries=" + authRetries
+                + ", readTimeout=" + readTimeout + ", connectTimeout=" + connectTimeout
                 + ", degraded=" + degraded + '}';
     }
 
@@ -456,6 +484,8 @@ public final class ExchangeSnapshot {
         private int attempts;
         private int maxAttempts;
         private int authRetries;
+        private Duration readTimeout;
+        private Duration connectTimeout;
         private boolean degraded;
         private List<AttemptRecord> attemptRecords = List.of();
         private int bodyLimit = DEFAULT_BODY_LIMIT;
@@ -678,6 +708,28 @@ public final class ExchangeSnapshot {
          */
         public Builder authRetries(int authRetries) {
             this.authRetries = authRetries;
+            return this;
+        }
+
+        /**
+         * 设置本次生效的读取超时。
+         *
+         * @param readTimeout 读取超时；可为 null
+         * @return 本构建器
+         */
+        public Builder readTimeout(Duration readTimeout) {
+            this.readTimeout = readTimeout;
+            return this;
+        }
+
+        /**
+         * 设置本次生效的连接超时。
+         *
+         * @param connectTimeout 连接超时；可为 null
+         * @return 本构建器
+         */
+        public Builder connectTimeout(Duration connectTimeout) {
+            this.connectTimeout = connectTimeout;
             return this;
         }
 

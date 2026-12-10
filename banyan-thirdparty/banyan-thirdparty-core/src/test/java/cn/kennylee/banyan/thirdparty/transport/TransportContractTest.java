@@ -273,6 +273,36 @@ class TransportContractTest {
         assertSame(cause, exception.getCause());
     }
 
+    /** 显式超时工厂归类为读取超时并保留原始异常。 */
+    @Test
+    void explicitTimeoutFactoryKeepsCauseAndClassifiesTimeout() {
+        // given
+        IOException cause = new IOException("custom timeout");
+
+        // when
+        TransportException exception = TransportException.timeout(cause);
+
+        // then
+        assertEquals(TransportFailure.TIMEOUT, exception.getFailure());
+        assertSame(cause, exception.getCause());
+    }
+
+    /** 类名含 timeout 的自定义异常自动归类为读取超时。 */
+    @Test
+    void classNameContainingTimeoutIsClassifiedAsTimeout() {
+        // when
+        assertEquals(TransportFailure.TIMEOUT,
+                TransportException.of(new CustomTimeoutException("slow")).getFailure());
+    }
+
+    /** 类名不含 timeout、但消息含 timeout 的异常（如 OkHttp 的 InterruptedIOException）归为读取超时。 */
+    @Test
+    void messageContainingTimeoutIsClassifiedAsTimeout() {
+        // when
+        assertEquals(TransportFailure.TIMEOUT,
+                TransportException.of(new IOException("timeout")).getFailure());
+    }
+
     /** 原始异常已是传输异常时直接沿用，不重复包装，归类与异常链都保持不变。 */
     @Test
     void nestedTransportExceptionIsReusedAsIs() {
@@ -353,5 +383,13 @@ class TransportContractTest {
 
         // then
         assertEquals(TransportFailure.CONNECT, exception.getFailure());
+    }
+
+    /** 模拟第三方 HTTP 客户端的超时异常：类名含 Timeout，但类型不在自动识别列表里。 */
+    private static final class CustomTimeoutException extends RuntimeException {
+
+        private CustomTimeoutException(String message) {
+            super(message);
+        }
     }
 }

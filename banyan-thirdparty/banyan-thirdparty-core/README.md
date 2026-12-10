@@ -6,7 +6,7 @@
 
 - **每个第三方一个 definition**：用构建器声明差异（基础地址、鉴权、签名、成功判定、错误分类、响应解包、JSON 约定、重试、降级、日志选项），不继承任何基类。公共行为由所有客户端共享的一条流程保证。
 - **交换快照**：每次调用产出同一份快照——原始请求（地址、header、body）、原始响应（状态码、header、body）、耗时、每次尝试记录。成功结果与失败异常都能拿到；异常消息与文本输出**不含**报文与 header。
-- **失败分两类并可扩展**：服务器类（连接失败、读取超时、HTTP 状态码异常、响应无法解析、组装或签名失败）与业务类（业务失败、限流、鉴权失效、自定义）。第三方原始码与消息原样保留。
+- **失败分两类并可扩展**：服务器类（连接失败、读取超时、HTTP 状态码异常、响应无法解析、组装或签名失败）与业务类（业务失败、限流、鉴权失效、自定义）。读取超时抛独立的 `ThirdPartyTimeoutException`，可单独捕获，仍是服务器异常的子类。第三方原始码与消息原样保留。
 - **日志三层 + 15 情景**：摘要层（默认 INFO）、请求头层与报文层（默认 DEBUG）各自可配级别；脱敏覆盖请求头、地址查询参数、JSON 报文字段，每项都有开关。
 - **可替换扩展点**：传输、重试策略、JSON 编解码、日志输出各是一个接口，core 提供不依赖第三方库的默认实现（传输用 JDK 自带 HTTP 客户端、重试用手写循环）；使用者可全局或按第三方替换。
 - **重试与降级**：普通预算与令牌失效预算各自独立计数，默认不重试；降级可在应用级、客户端级、接口级三层配置，默认只对服务器类失败降级。
@@ -108,7 +108,7 @@ result.getSnapshot().getResponseBody();
 | `AUTH` | 业务类 | 令牌失效，可触发刷新重试 |
 | `CUSTOM` | 业务类 | 自定义，用 `customTag` 表达语义 |
 
-`Failure.of(category, vendorCode, vendorMessage)` 保留第三方原始码（字符串原样）与原始消息；`Failure.ofCustom(tag, code, msg)` 表达第三方特有语义。服务器类失败抛 `ThirdPartyServerException`，业务类抛 `ThirdPartyBusinessException`，两者都是 `ThirdPartyException` 的子类。
+`Failure.of(category, vendorCode, vendorMessage)` 保留第三方原始码（字符串原样）与原始消息；`Failure.ofCustom(tag, code, msg)` 表达第三方特有语义。服务器类失败抛 `ThirdPartyServerException`，其中读取超时抛其子类 `ThirdPartyTimeoutException`（可单独 `catch`），业务类抛 `ThirdPartyBusinessException`；三者都是 `ThirdPartyException` 的子类。
 
 默认分类先判 HTTP 状态码，再调成功判定。**只有显式配置了成功判定且返回 `true` 才豁免非 2xx**（OAuth 用 4xx 表达业务错误时需要）。
 
@@ -141,7 +141,7 @@ result.getSnapshot().getResponseBody();
 
 | 层 | 默认级别 | 内容 |
 |---|---|---|
-| 摘要 | INFO | 调用标识、日志坐标、客户端名、方法、地址、状态码、单次耗时、总耗时、尝试次数（普通上限与 AUTH 重试次数）、结果、第三方原始码与消息 |
+| 摘要 | INFO | 调用标识、日志坐标、客户端名、方法、地址、状态码、单次耗时、总耗时、尝试次数（普通上限与 AUTH 重试次数）、结果、第三方原始码与消息；读取超时的结果标为「本地客户端超时」并附带本次生效的读取/连接超时阈值，本地传输失败不输出空的第三方码与消息 |
 | 请求头 | DEBUG | 每次尝试的请求头与响应头 |
 | 报文 | DEBUG | 每次尝试的请求体与响应体 |
 
@@ -162,7 +162,7 @@ logger 名固定为 `cn.kennylee.banyan.thirdparty.exchange`。
 
 ### 3.8 交换快照与异常
 
-快照包含：调用标识、客户端名、日志坐标、方法、完整地址、原始与脱敏两组请求头、请求体、状态码、原始与脱敏两组响应头、响应体、单次耗时、总耗时、实际尝试次数、生效的普通预算、令牌失效重试次数、是否降级、每次尝试的摘要记录。
+快照包含：调用标识、客户端名、日志坐标、方法、完整地址、原始与脱敏两组请求头、请求体、状态码、原始与脱敏两组响应头、响应体、单次耗时、总耗时、实际尝试次数、生效的普通预算、令牌失效重试次数、本次请求携带的读取超时与连接超时、是否降级、每次尝试的摘要记录。请求未到发送阶段（如组装或签名失败）时，两个超时字段为空；连接超时允许被传输实现忽略。
 
 - 快照报文上限默认 64 KiB，超出截断并标记；日志的报文上限（默认 2048）在其之上再截一次，两者独立。
 - 响应文本按响应头 `Content-Type` 声明的字符集解码，缺失时按 UTF-8。
@@ -306,7 +306,8 @@ public class MyTransport implements ExchangeHttpClient {
                 .body(response.bodyBytes())
                 .build();
         } catch (Exception e) {
-            // 失败时抛传输异常并保留原始异常；归类由 TransportException.of 按异常类型判定
+            // 失败时抛传输异常并保留原始异常；JDK 标准超时类型由 TransportException.of 自动归类。
+            // 底层客户端抛的是非 JDK 超时异常时，用 TransportException.timeout(e) 显式标注为读取超时。
             throw TransportException.of(e);
         }
     }
@@ -314,6 +315,8 @@ public class MyTransport implements ExchangeHttpClient {
 ```
 
 待发请求含方法、已编码查询串的绝对地址、多值头、请求体字节、读取超时、连接超时、是否跟随重定向。原始响应含状态码、多值头、响应体字节与「未保留响应体」标记（传输未保留 body 时置 true，流程据此跳过解码与响应体快照）。
+
+**超时归类**：`TransportException.of(cause)` 按异常类型自动识别，并把类名或消息含 `timeout`（忽略大小写）的异常也归为读取超时；底层客户端抛的是非 JDK 超时异常、或需要明确保证归类时，用 `TransportException.timeout(cause)` 显式标注。
 
 ### 4.2 自定义重试策略
 
@@ -361,7 +364,7 @@ public class MyRetryStrategy implements RetryStrategy<Object> {
 | 交换快照与结果 | [`exchange/`](src/main/java/cn/kennylee/banyan/thirdparty/exchange/) | `ExchangeSnapshot`、`ExchangeResult`、`AttemptRecord` |
 | 分类与判定函数看到的原始响应 | [`RawResponseView.java`](src/main/java/cn/kennylee/banyan/thirdparty/exchange/RawResponseView.java) | `RawResponseView` |
 | 返回形态 | [`Shape.java`](src/main/java/cn/kennylee/banyan/thirdparty/exchange/Shape.java) | `Shape` |
-| 失败分类与异常 | [`failure/`](src/main/java/cn/kennylee/banyan/thirdparty/failure/) | `FailureCategory`、`Failure`、`ThirdPartyException`、`ThirdPartyServerException`、`ThirdPartyBusinessException` |
+| 失败分类与异常 | [`failure/`](src/main/java/cn/kennylee/banyan/thirdparty/failure/) | `FailureCategory`、`Failure`、`ThirdPartyException`、`ThirdPartyServerException`、`ThirdPartyTimeoutException`、`ThirdPartyBusinessException` |
 | 重试设置与判定 | [`retry/`](src/main/java/cn/kennylee/banyan/thirdparty/retry/) | `RetrySettings`、`RetryDecisions`、`RetryDecision` |
 | 重试策略扩展点与默认实现 | [`retry/`](src/main/java/cn/kennylee/banyan/thirdparty/retry/) | `RetryStrategy`、`RetryOperation`、`SimpleRetryStrategy` |
 | 降级三层 | [`fallback/`](src/main/java/cn/kennylee/banyan/thirdparty/fallback/) | `Fallback`、`Fallbacks`、`FailureContext` |

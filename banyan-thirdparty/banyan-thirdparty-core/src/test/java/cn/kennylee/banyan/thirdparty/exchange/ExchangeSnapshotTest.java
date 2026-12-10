@@ -10,6 +10,7 @@ import java.io.NotSerializableException;
 import java.io.ObjectOutputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -89,6 +90,31 @@ class ExchangeSnapshotTest {
         assertTrue(snapshot.getResponseHeaders().isEmpty());
         assertNull(snapshot.getResponseBody());
         assertEquals(30L, snapshot.getDurationMillis());
+    }
+
+    /** 快照携带本次生效的读取超时与连接超时。 */
+    @Test
+    void snapshotCarriesEffectiveTimeouts() {
+        // given
+        ExchangeSnapshot snapshot = ExchangeSnapshot.builder()
+                .readTimeout(Duration.ofSeconds(20))
+                .connectTimeout(Duration.ofSeconds(3))
+                .build();
+
+        // then
+        assertEquals(Duration.ofSeconds(20), snapshot.getReadTimeout());
+        assertEquals(Duration.ofSeconds(3), snapshot.getConnectTimeout());
+    }
+
+    /** 未设置超时阈值时两个字段为空。 */
+    @Test
+    void snapshotWithoutTimeoutsHasNulls() {
+        // given
+        ExchangeSnapshot snapshot = ExchangeSnapshot.builder().build();
+
+        // then
+        assertNull(snapshot.getReadTimeout());
+        assertNull(snapshot.getConnectTimeout());
     }
 
     /** 每次尝试都有摘要记录。 */

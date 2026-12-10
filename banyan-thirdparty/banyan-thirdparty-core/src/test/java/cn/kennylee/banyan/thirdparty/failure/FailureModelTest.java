@@ -1,5 +1,6 @@
 package cn.kennylee.banyan.thirdparty.failure;
 
+import cn.kennylee.banyan.commons.error.ErrorCode;
 import cn.kennylee.banyan.commons.error.Messages;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -138,7 +139,7 @@ class FailureModelTest {
     void bothExceptionsShareParentType() {
         // given
         ThirdPartyException server = ThirdPartyException.ofServer("a",
-                Failure.of(FailureCategory.TIMEOUT));
+                Failure.of(FailureCategory.HTTP_STATUS));
         ThirdPartyException business = ThirdPartyException.ofBusiness("b",
                 Failure.of(FailureCategory.BUSINESS));
 
@@ -149,6 +150,55 @@ class FailureModelTest {
         assertEquals(ThirdPartyException.class, business.getClass().getSuperclass());
         assertTrue(ThirdPartyException.class.isInstance(server));
         assertTrue(ThirdPartyException.class.isInstance(business));
+    }
+
+    /** 超时失败抛专门的超时异常，且仍是服务器异常子类。 */
+    @Test
+    void timeoutFailureThrowsTimeoutException() {
+        // given
+        Failure failure = Failure.of(FailureCategory.TIMEOUT);
+
+        // when
+        ThirdPartyException exception = ThirdPartyException.of("demo",
+                failure, ErrorCode.THIRDPARTY_CALL_FAILED, null);
+
+        // then
+        assertEquals(ThirdPartyTimeoutException.class, exception.getClass());
+        assertTrue(exception instanceof ThirdPartyServerException);
+        assertEquals(FailureCategory.TIMEOUT, exception.getFailure().getCategory());
+    }
+
+    /** 非超时类别保持原有异常子类。 */
+    @Test
+    void nonTimeoutFailureKeepsOriginalExceptionType() {
+        // given
+        Failure serverFailure = Failure.of(FailureCategory.HTTP_STATUS);
+        Failure businessFailure = Failure.of(FailureCategory.BUSINESS);
+
+        // when
+        ThirdPartyException server = ThirdPartyException.of("demo",
+                serverFailure, ErrorCode.THIRDPARTY_CALL_FAILED, null);
+        ThirdPartyException business = ThirdPartyException.of("demo",
+                businessFailure, ErrorCode.THIRDPARTY_CALL_FAILED, null);
+
+        // then
+        assertEquals(ThirdPartyServerException.class, server.getClass());
+        assertEquals(ThirdPartyBusinessException.class, business.getClass());
+    }
+
+    /** 显式服务器入口与业务入口遇到超时类别，同样返回超时异常。 */
+    @Test
+    void explicitFactoriesAlsoReturnTimeoutException() {
+        // given
+        Failure failure = Failure.of(FailureCategory.TIMEOUT);
+
+        // when
+        ThirdPartyException server = ThirdPartyException.ofServer("demo", failure);
+        ThirdPartyException business = ThirdPartyException.ofBusiness("demo", failure);
+
+        // then
+        assertEquals(ThirdPartyTimeoutException.class, server.getClass());
+        assertEquals(ThirdPartyTimeoutException.class, business.getClass());
     }
 
     /** 异常提供失败分类、原始码与消息、快照与可重试标记。 */

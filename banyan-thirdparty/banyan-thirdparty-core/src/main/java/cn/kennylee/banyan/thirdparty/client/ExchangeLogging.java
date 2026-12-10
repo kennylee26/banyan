@@ -2,6 +2,7 @@ package cn.kennylee.banyan.thirdparty.client;
 
 import cn.kennylee.banyan.commons.log.LogSanitizer;
 import cn.kennylee.banyan.commons.log.LoggingOptions;
+import cn.kennylee.banyan.commons.util.Strings;
 import cn.kennylee.banyan.thirdparty.exchange.AttemptRecord;
 import cn.kennylee.banyan.thirdparty.exchange.ContentTypes;
 import cn.kennylee.banyan.thirdparty.exchange.ExchangeSnapshot;
@@ -17,6 +18,7 @@ import cn.kennylee.banyan.thirdparty.transport.RawRequest;
 import cn.kennylee.banyan.thirdparty.transport.RawResponse;
 import org.slf4j.event.Level;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -157,9 +159,16 @@ final class ExchangeLogging {
             builder.append(" 字节数=").append(snapshot.getResponseBodyBytes());
         }
         if (failure != null) {
-            builder.append(" 类别=").append(failure.getCategory())
-                    .append(" 第三方码=").append(failure.getVendorCode())
-                    .append(" 第三方消息=").append(failure.getVendorMessage());
+            builder.append(" 类别=").append(failure.getCategory());
+            if (failure.getCategory() == FailureCategory.TIMEOUT) {
+                appendTimeoutThresholds(builder, snapshot);
+            }
+            if (Strings.isNotBlank(failure.getVendorCode())) {
+                builder.append(" 第三方码=").append(failure.getVendorCode());
+            }
+            if (Strings.isNotBlank(failure.getVendorMessage())) {
+                builder.append(" 第三方消息=").append(failure.getVendorMessage());
+            }
         }
         log(forcedLevel == null ? summaryLevelFor(failure) : forcedLevel, SUMMARY,
                 builder.toString());
@@ -302,6 +311,25 @@ final class ExchangeLogging {
         log(level, category, prefix + " " + LogSanitizer.body(masked, logging));
     }
 
+    /** 追加本次生效的超时阈值：读取超时与连接超时。 */
+    private static void appendTimeoutThresholds(StringBuilder builder, ExchangeSnapshot snapshot) {
+        Duration readTimeout = snapshot.getReadTimeout();
+        Duration connectTimeout = snapshot.getConnectTimeout();
+        if (readTimeout == null && connectTimeout == null) {
+            return;
+        }
+        builder.append(" 超时阈值=");
+        if (readTimeout != null) {
+            builder.append("读取").append(readTimeout.toMillis()).append("ms");
+        }
+        if (connectTimeout != null) {
+            if (readTimeout != null) {
+                builder.append('/');
+            }
+            builder.append("连接").append(connectTimeout.toMillis()).append("ms");
+        }
+    }
+
     /** 结果描述：按失败类别给出。 */
     static String resultOf(Failure failure) {
         if (failure == null) {
@@ -310,7 +338,7 @@ final class ExchangeLogging {
         return switch (failure.getCategory()) {
             case BUSINESS, RATE_LIMITED, AUTH, CUSTOM -> "业务异常";
             case TRANSPORT -> "传输失败";
-            case TIMEOUT -> "读取超时";
+            case TIMEOUT -> "本地客户端超时";
             case HTTP_STATUS -> "服务器异常";
             case UNPARSEABLE -> "响应无法解析";
             case ASSEMBLY -> "组装或签名失败";

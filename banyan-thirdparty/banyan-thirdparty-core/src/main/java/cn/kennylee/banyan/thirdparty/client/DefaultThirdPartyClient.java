@@ -280,6 +280,12 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
 
         private long lastDurationMillis;
 
+        /** 本次生效的读取超时。 */
+        private Duration readTimeout;
+
+        /** 本次生效的连接超时。 */
+        private Duration connectTimeout;
+
         /** 组装或签名阶段是否失败；失败时快照记未签名的请求。 */
         private boolean assemblyFailed;
 
@@ -313,6 +319,8 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
                     .attempts(attempts)
                     .maxAttempts(effectiveMaxAttempts)
                     .authRetries(authRetries)
+                    .readTimeout(readTimeout)
+                    .connectTimeout(connectTimeout)
                     .degraded(degraded)
                     .bodyLimit(definition.getSnapshotBodyLimit())
                     .attemptRecords(records);
@@ -438,6 +446,8 @@ final class DefaultThirdPartyClient implements ThirdPartyClient {
             // 第 4 步：发送，流程计时
             RawRequest rawRequest = toRawRequest(request, state.spec);
             state.lastRawRequest = rawRequest;
+            state.readTimeout = rawRequest.getReadTimeout();
+            state.connectTimeout = rawRequest.getConnectTimeout();
             logging.requestSent(state.prefix(), rawRequest, fullUrl(request));
             RawResponse rawResponse;
             try {

@@ -9,8 +9,9 @@ import java.util.Objects;
 /**
  * 第三方调用失败的异常基类。
  *
- * <p>服务器类失败抛 {@link ThirdPartyServerException}，业务类失败抛
- * {@link ThirdPartyBusinessException}，两者都是本类的子类，调用方可以只捕获本类。</p>
+ * <p>服务器类失败抛 {@link ThirdPartyServerException}，其中读取超时抛其子类
+ * {@link ThirdPartyTimeoutException}；业务类失败抛 {@link ThirdPartyBusinessException}。
+ * 三者都是本类的子类，调用方可以只捕获本类。</p>
  *
  * <p>异常消息与文本输出只含摘要：客户端名、请求方法、请求地址、响应状态码、
  * 第三方原始码与消息、尝试次数、耗时。<b>不含任何请求头、响应头、请求体与响应体</b>——
@@ -86,6 +87,10 @@ public class ThirdPartyException extends RuntimeException {
      * @return 异常实例
      */
     public static ThirdPartyException ofServer(String clientName, Failure failure, Throwable cause) {
+        if (failure.getCategory() == FailureCategory.TIMEOUT) {
+            return new ThirdPartyTimeoutException(clientName, failure,
+                    ErrorCode.THIRDPARTY_CALL_FAILED, cause);
+        }
         return new ThirdPartyServerException(clientName, failure, cause);
     }
 
@@ -109,6 +114,10 @@ public class ThirdPartyException extends RuntimeException {
      * @return 异常实例
      */
     public static ThirdPartyException ofBusiness(String clientName, Failure failure, Throwable cause) {
+        if (failure.getCategory() == FailureCategory.TIMEOUT) {
+            return new ThirdPartyTimeoutException(clientName, failure,
+                    ErrorCode.THIRDPARTY_CALL_FAILED, cause);
+        }
         return new ThirdPartyBusinessException(clientName, failure, cause);
     }
 
@@ -119,9 +128,12 @@ public class ThirdPartyException extends RuntimeException {
      * @param failure    失败分类，非空
      * @param errorCode  本库侧错误码
      * @param cause      原始异常，可为 null
-     * @return 异常实例；按失败是否为服务器类决定具体类型
+     * @return 异常实例；超时返回超时异常，其余按失败是否为服务器类决定具体类型
      */
     public static ThirdPartyException of(String clientName, Failure failure, ErrorCode errorCode, Throwable cause) {
+        if (failure.getCategory() == FailureCategory.TIMEOUT) {
+            return new ThirdPartyTimeoutException(clientName, failure, errorCode, cause);
+        }
         return failure.isServerSide()
                 ? new ThirdPartyServerException(clientName, failure, errorCode, cause)
                 : new ThirdPartyBusinessException(clientName, failure, errorCode, cause);

@@ -11,6 +11,7 @@ import cn.kennylee.banyan.thirdparty.support.TestClients;
 import org.junit.jupiter.api.Test;
 import org.slf4j.event.Level;
 
+import java.time.Duration;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -109,20 +110,29 @@ class ExchangeLogScenariosTest {
         assertTrue(logger.summary().contains("传输失败"));
     }
 
-    /** 情景 5b：读取超时，摘要为 ERROR。 */
+    /** 情景 5b：读取超时，摘要为 ERROR 且标明本地客户端超时与阈值。 */
     @Test
     void scenario5bTimeoutIsError() {
         // given
         CollectingLogger logger = new CollectingLogger();
+        ThirdPartyClient client = TestClients.builder("demo")
+                .baseUrl("https://api.example.com")
+                .transport(new ScriptedTransport().failWith(new java.net.http.HttpTimeoutException("timeout")))
+                .logger(logger)
+                .readTimeout(Duration.ofSeconds(20))
+                .connectTimeout(Duration.ofSeconds(3))
+                .build();
 
         // when
-        assertThrows(RuntimeException.class, () -> client(
-                new ScriptedTransport().failWith(new java.net.http.HttpTimeoutException("timeout")), logger)
-                .execute(HttpRequestSpec.get("/orders"), String.class));
+        assertThrows(RuntimeException.class,
+                () -> client.execute(HttpRequestSpec.get("/orders"), String.class));
 
         // then
         assertTrue(logger.has(Level.ERROR, "摘要"));
-        assertTrue(logger.summary().contains("读取超时"));
+        assertTrue(logger.summary().contains("本地客户端超时"));
+        assertTrue(logger.summary().contains("读取20000ms"));
+        assertTrue(logger.summary().contains("连接3000ms"));
+        assertFalse(logger.summary().contains("第三方码=null"));
     }
 
     /** 情景 6：响应无法解析，摘要为 ERROR。 */
