@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class OpenApiSignInterceptorTest {
 
     /** 密钥明文。 */
-    private static final String SECRET = "secret";
+    private static final String SECRET = "test-secret-123";
 
     /** 注解方法路径。 */
     private static final String PATH = "/openapi/orders";
@@ -514,7 +514,7 @@ class OpenApiSignInterceptorTest {
                                                    String keyId, boolean encrypt) throws Exception {
         OpenApiSigner.Builder builder = OpenApiSigner.builder()
                 .keyId(keyId)
-                .secret(keyId.equals("app1") ? SECRET : "secret2");
+                .secret(keyId.equals("app1") ? SECRET : "test-secret-456");
         if (!encrypt) {
             builder.plainBody();
         }

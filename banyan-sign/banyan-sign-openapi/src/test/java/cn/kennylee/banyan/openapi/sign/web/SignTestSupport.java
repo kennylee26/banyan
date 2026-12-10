@@ -16,7 +16,7 @@ final class SignTestSupport {
     static final String KEY_ID = "app1";
 
     /** 测试密钥。 */
-    static final String SECRET = "secret";
+    static final String SECRET = "test-secret-123";
 
     private SignTestSupport() {
     }

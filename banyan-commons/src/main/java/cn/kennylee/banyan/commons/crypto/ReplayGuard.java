@@ -178,7 +178,9 @@ public class ReplayGuard {
             return VerifyOutcome.failure(FailureReason.SIGNATURE_MISMATCH);
         }
         String nonceKey = request.keyId() + ":" + request.nonce();
-        return nonceStore.putIfAbsent(nonceKey, windowMillis)
+        // 覆盖窗口内最远的未来时间戳：客户端时钟超前时，nonce 要保留到该时间戳之后才过期
+        long ttlMillis = windowMillis + Math.max(0L, request.timestamp() - clock.millis());
+        return nonceStore.putIfAbsent(nonceKey, ttlMillis)
                 ? VerifyOutcome.success() : VerifyOutcome.failure(FailureReason.REPLAY);
     }
 

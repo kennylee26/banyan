@@ -17,6 +17,9 @@ import java.util.Map;
  */
 public class ConfiguredSignKeyResolver implements SignKeyResolver {
 
+    /** secret 最小长度，挡住可爆破的弱密钥；生产建议 32 字符以上。 */
+    private static final int MIN_SECRET_LENGTH = 8;
+
     /** keyId 到 secret 的不可变映射。 */
     private final Map<String, String> keys;
 
@@ -37,6 +40,10 @@ public class ConfiguredSignKeyResolver implements SignKeyResolver {
                 if (Strings.isBlank(secret)) {
                     throw new IllegalArgumentException(
                             Messages.get(ErrorCode.SIGN_KEY_INVALID, "secret"));
+                }
+                if (secret.length() < MIN_SECRET_LENGTH) {
+                    throw new IllegalArgumentException(Messages.get(ErrorCode.SIGN_KEY_INVALID,
+                            "secret（至少 " + MIN_SECRET_LENGTH + " 字符）"));
                 }
                 copied.put(keyId, secret);
             });

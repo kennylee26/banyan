@@ -140,7 +140,7 @@ public class UserDas extends AbstractMongoDas<UserEo, ObjectId> {
 
 - 不引入 `mybatis-plus-join`；`BanyanQueryWrapper` 继承 MyBatis-Plus 本体 `QueryWrapper`，可直接传给 `selectPage`，不实现连表 JOIN。
 - 手写多值 INSERT 不经过 MyBatis-Plus，补主键时读取 `TableInfo.getIdType()`，与框架插入路径保持一致。
-- 排序字段支持实体属性名与数据库列名，按实体 `@TableField` 映射解析；无法识别时原样透传。
+- 排序字段只接受实体属性名与数据库列名，按实体 `@TableField` 映射解析；无法识别时抛 `UNKNOWN_PROPERTY`，不把表达式拼进 `ORDER BY`。
 - 测试不依赖外部服务：MySQL 用 H2，MongoDB 用 flapdoodle 内嵌实例，均为 `test` scope。
 
 ## 七、能力 → 代码位置

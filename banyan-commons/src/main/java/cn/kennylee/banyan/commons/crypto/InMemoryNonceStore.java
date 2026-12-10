@@ -2,10 +2,11 @@ package cn.kennylee.banyan.commons.crypto;
 
 import java.time.Clock;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 纯 JDK 的内存 nonce 存储：单实例开箱可用，采用惰性清理——每次写入前移除已过期条目，
- * 没有后续写入时过期条目会暂时保留到下一次写入。
+ * 纯 JDK 的内存 nonce 存储：单实例开箱可用，每写入固定次数清理一次过期条目，
+ * 避免每次写入都全表扫描。
  *
  * <p>多实例部署时各实例内存不共享，必须由使用方提供分布式 {@link NonceStore} 实现。</p>
  *
@@ -16,6 +17,12 @@ public class InMemoryNonceStore implements NonceStore {
 
     /** 最小存活时间，避免 TTL 为 0 时立即过期。 */
     private static final long MIN_TTL_MILLIS = 1L;
+
+    /** 每写入多少次清理一次过期条目。 */
+    private static final int PURGE_INTERVAL = 1024;
+
+    /** 写入计数，用于触发定期清理。 */
+    private final AtomicInteger writes = new AtomicInteger();
 
     /** nonce → 过期时间（毫秒）。 */
     private final ConcurrentHashMap<String, Long> entries = new ConcurrentHashMap<>();
@@ -42,9 +49,20 @@ public class InMemoryNonceStore implements NonceStore {
     @Override
     public boolean putIfAbsent(String nonceKey, long ttlMillis) {
         long now = clock.millis();
-        purgeExpired(now);
+        if (writes.incrementAndGet() % PURGE_INTERVAL == 0) {
+            purgeExpired(now);
+        }
         long expiresAt = now + Math.max(MIN_TTL_MILLIS, ttlMillis);
-        return entries.putIfAbsent(nonceKey, expiresAt) == null;
+        // 已过期的条目视为不存在：覆盖它并放行；未过期才拒绝
+        boolean[] accepted = {false};
+        entries.compute(nonceKey, (key, old) -> {
+            if (old == null || old <= now) {
+                accepted[0] = true;
+                return expiresAt;
+            }
+            return old;
+        });
+        return accepted[0];
     }
 
     /** 清理已过期条目。 */

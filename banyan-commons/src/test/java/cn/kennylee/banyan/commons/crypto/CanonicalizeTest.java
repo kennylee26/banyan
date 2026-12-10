@@ -111,7 +111,7 @@ class CanonicalizeTest {
 
     /** 空值跳过。 */
     @Test
-    void skipsBlankValues() {
+    void encodesBlankValues() {
         // given
         SignRequest request = new SignRequest("GET", "/openapi/ping",
                 Map.of("empty", List.of(""), "blank", List.of("  "), "ok", List.of("1")),
@@ -121,8 +121,8 @@ class CanonicalizeTest {
         String canonical = Signs.canonicalize(request);
 
         // then
-        assertFalse(canonical.contains("empty="));
-        assertFalse(canonical.contains("blank="));
+        assertTrue(canonical.contains("empty="));
+        assertTrue(canonical.contains("blank="));
         assertTrue(canonical.contains("ok=1"));
     }
 

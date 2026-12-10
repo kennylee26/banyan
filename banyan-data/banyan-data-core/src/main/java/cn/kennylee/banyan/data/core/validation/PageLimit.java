@@ -28,10 +28,10 @@ public final class PageLimit {
     }
 
     /**
-     * 校验分页入参的最大页码；超出上限时抛出统一异常。
+     * 校验分页入参：页码与每页条数必须 ≥1，页码不得超过允许上限。
      *
      * @param pageDto 分页入参
-     * @throws BanyanException 页码超出允许上限
+     * @throws BanyanException 分页参数非法或页码超出允许上限
      */
     public static void validate(Object pageDto) {
         if (pageDto == null) {
@@ -43,6 +43,9 @@ public final class PageLimit {
         String sizeField = annotation == null ? DEFAULT_SIZE_FIELD : annotation.sizeField();
         Long pageNo = readLong(pageDto, pageField);
         Long size = readLong(pageDto, sizeField);
+        if ((pageNo != null && pageNo < 1) || (size != null && size < 1)) {
+            throw new BanyanException(ErrorCode.INVALID_PAGINATION, pageNo, size);
+        }
         if (pageNo != null && size != null && size > 0 && pageNo > totalRecords / size) {
             throw new BanyanException(ErrorCode.MAX_PAGE_EXCEEDED);
         }

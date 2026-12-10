@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @since 0.1.0
  */
 @SpringBootTest(classes = OpenApiSignSpringMvcEndToEndTest.TestApplication.class,
-        properties = "banyan.openapi-sign.keys.app1=secret")
+        properties = "banyan.openapi-sign.keys.app1=test-secret-123")
 @AutoConfigureMockMvc
 class OpenApiSignSpringMvcEndToEndTest {
 

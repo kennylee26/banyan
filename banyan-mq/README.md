@@ -203,7 +203,7 @@ public void onStatusChanged(MqMessage message, MqConsumeContext context) {
 - 后端不支持时启动期直接报错：单个 tag 校验 `TAG`，多个 tag 校验 `MULTI_TAG`；RocketMQ 两者都支持，Kafka 都不支持。
 - `topic` / `tag` / `group` / `instance` 支持 Spring 占位符；`concurrency` / `maxRetryTimes` 是数值，注解上不能写占位符。
 - `concurrency` 默认 `0`（后端默认）：Kafka 映射容器并发数，RocketMQ 同时设置 `consumeThreadNumber` 与 `consumeThreadMax`。
-- `maxRetryTimes` 默认 `-1`（后端默认）：RocketMQ 映射 `maxReconsumeTimes`；Kafka 没有内建重试能力，该属性在 Kafka 上不生效并打印 WARN，需要重试时用手动 ACK 或自定义错误处理器。
+- `maxRetryTimes` 默认 `-1`（后端默认）：RocketMQ 映射 `maxReconsumeTimes`；Kafka 在 `>=0` 时作为有限重试次数（默认 3 次、间隔 1s），重试耗尽后投递到 `<topic>-dlt`，死信不可用时记录并跳过。
 - 消费组与每个 tag 自动追加 `-<profile>` 环境后缀，防止同一 RocketMQ 在测试与 UAT 串台；两者可分别用 `groupSuffixEnabled = false` / `tagSuffixEnabled = false` 关闭。
 - 返回值支持 `void` 与 `boolean`：
   - `void` 正常结束 = 成功；`void` 抛异常 = 失败
@@ -353,7 +353,7 @@ sequenceDiagram
 
 - 启动性能未优化：每个消费者一个容器/连接；用户已明确列为后续重构项，本期不作性能承诺。
 - 原生能力逃生舱（`partition` / `attributes`）留待后续版本。
-- 顺序消息、广播、手动 ACK、死信、批量、事务消息本期不做。
+- 顺序消息、广播、手动 ACK、批量、事务消息本期不做；Kafka 的消费失败会有限重试后投递 `<topic>-dlt`。
 
 ## 十一、能力 → 代码位置
 

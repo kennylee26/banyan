@@ -285,9 +285,27 @@ public class CacheServiceImpl implements CacheService {
         String fullKey = keys.build(group, key);
         T loaded = penetrationGuard.load(fullKey, loader);
         if (loaded != null) {
-            put(group, key, loaded, ttl);
+            fillAfterLoad(group, key, type, fullKey, loaded, ttl);
         }
         return loaded;
+    }
+
+    /** 回填与删除共用同一把锁，避免加载期间写方已写入的新值被旧值覆盖。 */
+    private <T> void fillAfterLoad(String group, String key, Type type, String fullKey,
+                                   T loaded, Duration ttl) {
+        String lockKey = fullKey + LOCK_KEY_SUFFIX;
+        String token = UUID.randomUUID().toString().replace("-", "");
+        Duration lockTtl = properties.getLock().getTtl();
+        if (!provider.tryLock(lockKey, token, lockTtl)) {
+            return;
+        }
+        try {
+            if (get(group, key, type) == null) {
+                put(group, key, loaded, ttl);
+            }
+        } finally {
+            releaseLockQuietly(lockKey, token);
+        }
     }
 
     @Override

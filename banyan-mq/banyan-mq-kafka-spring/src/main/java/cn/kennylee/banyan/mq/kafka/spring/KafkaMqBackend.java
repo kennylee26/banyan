@@ -14,6 +14,7 @@ import cn.kennylee.banyan.mq.core.spi.MqSendRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.ConcurrentMessageListenerContainer;
@@ -25,7 +26,9 @@ import org.springframework.util.backoff.FixedBackOff;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
@@ -40,7 +43,7 @@ import java.util.concurrent.ExecutionException;
  * @since 0.1.0
  */
 @Slf4j
-public final class KafkaMqBackend implements MqBackend {
+public final class KafkaMqBackend implements MqBackend, DisposableBean {
 
     /** 后端类型标识。 */
     private static final String TYPE = "kafka";
@@ -53,6 +56,9 @@ public final class KafkaMqBackend implements MqBackend {
 
     /** 消费者工厂。 */
     private final ConsumerFactory<String, String> consumerFactory;
+
+    /** 已启动的消费者容器，销毁时统一停止。 */
+    private final List<ConcurrentMessageListenerContainer<String, String>> containers = new ArrayList<>();
 
     /**
      * 构造 Kafka 后端。
@@ -152,8 +158,15 @@ public final class KafkaMqBackend implements MqBackend {
         };
         container.setCommonErrorHandler(new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, maxRetries)));
         container.start();
+        containers.add(container);
         log.info(Messages.get(ErrorCode.MQ_KAFKA_CONSUMER_STARTED,
                 definition.getTopic(), definition.getGroup(), definition.getConcurrency()));
+    }
+
+    @Override
+    public void destroy() {
+        containers.forEach(ConcurrentMessageListenerContainer::stop);
+        containers.clear();
     }
 
     private static void addHeader(ProducerRecord<String, String> record, String name, String value) {

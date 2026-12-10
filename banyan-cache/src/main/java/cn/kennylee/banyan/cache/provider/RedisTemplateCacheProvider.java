@@ -77,14 +77,19 @@ public class RedisTemplateCacheProvider extends AbstractCacheProvider {
      * @param ttl 追加时长
      * @return 是否追加成功
      */
+    /** 原子续期：按当前剩余 TTL 追加，避免先读后写丢失并发续期。 */
+    private static final String ADD_EXPIRE_SCRIPT = """
+            local ttl = redis.call('pttl', KEYS[1])
+            if ttl < 0 then
+                return 0
+            end
+            return redis.call('pexpire', KEYS[1], ttl + tonumber(ARGV[1]))
+            """;
+
     @Override
     public boolean addExpireTime(String key, Duration ttl) {
-        Long current = stringRedisTemplate.getExpire(key, TimeUnit.MILLISECONDS);
-        if (current == null || current == TTL_KEY_NOT_EXIST || current == TTL_NO_EXPIRE) {
-            return false;
-        }
-        return Boolean.TRUE.equals(
-                stringRedisTemplate.expire(key, Duration.ofMillis(current + ttl.toMillis())));
+        Object result = execute(ADD_EXPIRE_SCRIPT, List.of(key), ttl.toMillis());
+        return result instanceof Number number && number.longValue() == 1L;
     }
 
     @Override
@@ -95,10 +100,15 @@ public class RedisTemplateCacheProvider extends AbstractCacheProvider {
 
     @Override
     public void batchSet(Map<String, String> values, Duration ttl) {
-        stringRedisTemplate.opsForValue().multiSet(values);
-        if (ttl != null && !ttl.isZero() && !ttl.isNegative()) {
-            values.keySet().forEach(key -> stringRedisTemplate.expire(key, ttl));
-        }
+        // 逐条 SET（带 EX）：每条要么带 TTL 要么不带，不会出现 set 成功、expire 失败留下的永久 key
+        boolean hasTtl = ttl != null && !ttl.isZero() && !ttl.isNegative();
+        values.forEach((key, value) -> {
+            if (hasTtl) {
+                stringRedisTemplate.opsForValue().set(key, value, ttl);
+            } else {
+                stringRedisTemplate.opsForValue().set(key, value);
+            }
+        });
     }
 
     @Override

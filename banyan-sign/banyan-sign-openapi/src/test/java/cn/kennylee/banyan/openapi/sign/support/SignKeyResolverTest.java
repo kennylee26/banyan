@@ -22,20 +22,20 @@ class SignKeyResolverTest {
     @Test
     void resolvesConfiguredKey() {
         // given
-        SignKeyResolver resolver = new ConfiguredSignKeyResolver(Map.of("app1", "secret"));
+        SignKeyResolver resolver = new ConfiguredSignKeyResolver(Map.of("app1", "test-secret-123"));
 
         // when
         SignKey key = resolver.resolve("app1");
 
         // then
-        assertEquals(new SignKey("app1", "secret"), key);
+        assertEquals(new SignKey("app1", "test-secret-123"), key);
     }
 
     /** 未知或空 keyId 返回 null。 */
     @Test
     void returnsNullForUnknownKey() {
         // given
-        SignKeyResolver resolver = new ConfiguredSignKeyResolver(Map.of("app1", "secret"));
+        SignKeyResolver resolver = new ConfiguredSignKeyResolver(Map.of("app1", "test-secret-123"));
 
         // when
         assertNull(resolver.resolve("app2"));
@@ -51,12 +51,20 @@ class SignKeyResolverTest {
                 () -> new ConfiguredSignKeyResolver(Map.of("app1", " ")));
     }
 
+    /** 配置的 secret 过短时启动失败，避免弱密钥被爆破。 */
+    @Test
+    void rejectsShortSecretAtStartup() {
+        // when
+        assertThrows(IllegalArgumentException.class,
+                () -> new ConfiguredSignKeyResolver(Map.of("app1", "short")));
+    }
+
     /** 配置的 keyId 为空时启动失败。 */
     @Test
     void rejectsBlankKeyIdAtStartup() {
         // when
         assertThrows(IllegalArgumentException.class,
-                () -> new ConfiguredSignKeyResolver(Map.of(" ", "secret")));
+                () -> new ConfiguredSignKeyResolver(Map.of(" ", "test-secret-123")));
     }
 
     /** 构造后修改原 Map 不影响解析结果。 */
@@ -64,7 +72,7 @@ class SignKeyResolverTest {
     void copiesConfiguration() {
         // given
         Map<String, String> source = new HashMap<>();
-        source.put("app1", "secret");
+        source.put("app1", "test-secret-123");
         SignKeyResolver resolver = new ConfiguredSignKeyResolver(source);
         source.put("app1", "changed");
 
@@ -72,6 +80,6 @@ class SignKeyResolverTest {
         SignKey key = resolver.resolve("app1");
 
         // then
-        assertEquals(new SignKey("app1", "secret"), key);
+        assertEquals(new SignKey("app1", "test-secret-123"), key);
     }
 }

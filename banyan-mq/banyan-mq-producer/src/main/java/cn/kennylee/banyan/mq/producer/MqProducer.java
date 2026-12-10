@@ -237,7 +237,12 @@ public class MqProducer {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    send(request);
+                    try {
+                        send(request);
+                    } catch (RuntimeException e) {
+                        // 事务已提交，发送失败不再反抛，避免业务重试整笔操作导致重复写入
+                        log.error(Messages.get(ErrorCode.MQ_SEND_FAILED, request.getTopic()), e);
+                    }
                 }
             });
             return;

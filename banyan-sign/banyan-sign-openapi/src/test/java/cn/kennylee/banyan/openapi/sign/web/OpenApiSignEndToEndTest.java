@@ -133,7 +133,7 @@ class OpenApiSignEndToEndTest {
                 new ReplayGuard(new HmacSha256SignAlgorithm(), new InMemoryNonceStore(),
                         Clock.systemUTC(), ReplayGuard.DEFAULT_WINDOW_MILLIS,
                         properties.toSignHeaders()),
-                new ConfiguredSignKeyResolver(Map.of("app1", "secret")),
+                new ConfiguredSignKeyResolver(Map.of("app1", "test-secret-123")),
                 properties.toSignHeaders(), new AesGcmPayloadCipher());
         return MockMvcBuilders.standaloneSetup(new OrderController())
                 .addFilters(new RepeatableBodyFilter())

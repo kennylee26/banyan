@@ -224,7 +224,7 @@ public final class Signs {
         SignRequest.requireText(request.alg(), PARAM_ALG);
     }
 
-    /** 拼查询串：key 升序、同名值字典序、空值跳过、编码一次。 */
+    /** 拼查询串：key 升序、同名值字典序、空值也编码（编码为 `key=`）、编码一次。 */
     private static String queryString(Map<String, List<String>> params) {
         List<String> pairs = new ArrayList<>(params.size());
         new TreeMap<>(params).forEach((key, values) -> {
@@ -232,7 +232,7 @@ public final class Signs {
                 return;
             }
             values.stream()
-                    .filter(Strings::isNotBlank)
+                    .map(value -> value == null ? "" : value)
                     .sorted()
                     .forEach(value -> pairs.add(encode(key) + '=' + encode(value)));
         });

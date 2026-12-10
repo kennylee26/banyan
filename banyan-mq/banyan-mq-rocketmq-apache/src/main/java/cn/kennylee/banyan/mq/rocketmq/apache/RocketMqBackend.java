@@ -20,11 +20,14 @@ import org.apache.rocketmq.spring.core.RocketMQListener;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.apache.rocketmq.spring.support.DefaultRocketMQListenerContainer;
 import org.apache.rocketmq.spring.support.RocketMQHeaders;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.context.ApplicationContext;
 import org.springframework.messaging.support.MessageBuilder;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -35,7 +38,7 @@ import java.util.Set;
  * @since 0.1.0
  */
 @Slf4j
-public final class RocketMqBackend implements MqBackend {
+public final class RocketMqBackend implements MqBackend, DisposableBean {
 
     /** 后端类型标识。 */
     private static final String TYPE = "rocketmq";
@@ -57,6 +60,9 @@ public final class RocketMqBackend implements MqBackend {
 
     /** 延迟发送策略。 */
     private final RocketMqDelayStrategy delayStrategy;
+
+    /** 已启动的消费者容器，销毁时统一停止。 */
+    private final List<DefaultRocketMQListenerContainer> containers = new ArrayList<>();
 
     /**
      * 按当前客户端版本构造 RocketMQ 后端。
@@ -165,12 +171,19 @@ public final class RocketMqBackend implements MqBackend {
         try {
             container.afterPropertiesSet();
             container.start();
+            containers.add(container);
             log.info(Messages.get(ErrorCode.MQ_ROCKETMQ_CONSUMER_STARTED,
                     definition.getTopic(), definition.getTag(), definition.getGroup()));
         } catch (Exception e) {
             throw new IllegalStateException(Messages.get(ErrorCode.MQ_CONSUME_FAILED,
                     "RocketMQ 消费者启动失败: " + definition.getTopic()), e);
         }
+    }
+
+    @Override
+    public void destroy() {
+        containers.forEach(DefaultRocketMQListenerContainer::destroy);
+        containers.clear();
     }
 
     private static String destinationOf(String topic, String tag) {

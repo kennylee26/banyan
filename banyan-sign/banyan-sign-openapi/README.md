@@ -130,7 +130,7 @@ public NonceStore nonceStore(RedisTemplate<String, String> redis) {
 
 - `RepeatableBodyFilter` 缓存原始 body；拦截器验签成功后把明文写入请求属性，包装器读取时替换。
   因此下游 `@RequestBody` 与输入流都能读到明文。
-- 过滤器会完整缓存非 `multipart/*` 的请求体，没有大小上限；大 body 接口请评估内存，或不要挂在这个应用上。
+- 过滤器缓存非 `multipart/*` 的请求体，上限 1 MiB；超限返回 413，避免匿名大报文打满堆。
 - `multipart/*` 文件上传直接跳过缓存；如果给这类接口标注 `@OpenApiSigned`，会因拿不到缓存 body 返回 401。
 - 验签使用的 path 是「请求 URI 去掉 context-path」后的值；带 context-path 部署时调用方仍按业务 path 签名。
 - 拦截器必须能在请求属性里拿到缓存 body；未被过滤器包装时按格式非法拒绝，不会按空 body 放行。

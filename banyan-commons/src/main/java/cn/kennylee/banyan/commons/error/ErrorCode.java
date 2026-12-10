@@ -74,6 +74,9 @@ public enum ErrorCode {
     /** 页码超出最大允许值。 */
     MAX_PAGE_EXCEEDED("banyan.validation.max-page-exceeded"),
 
+    /** 分页参数非法：页码小于 1 或每页条数小于 1。 */
+    INVALID_PAGINATION("banyan.validation.invalid-pagination"),
+
     /** 批量按主键更新的入参为 null。 */
     BATCH_UPDATE_NULL_ARG("banyan.data.batch-update-null-arg"),
 

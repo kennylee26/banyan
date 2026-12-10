@@ -59,9 +59,9 @@ class SignsTest {
         assertFalse(canonical.contains("keyId=other"));
     }
 
-    /** 空值跳过，同名参数按字典序。 */
+    /** 空值也参与规范化，同名参数按字典序。 */
     @Test
-    void skipsBlankValuesAndSorts() {
+    void encodesBlankValuesAndSorts() {
         // given
         CanonicalRequest request = new CanonicalRequest("GET", "/openapi/ping",
                 Map.of("empty", List.of(""), "blank", List.of("  "),
@@ -73,8 +73,8 @@ class SignsTest {
 
         // then
         assertTrue(canonical.contains("b=1&b=2"));
-        assertFalse(canonical.contains("empty="));
-        assertFalse(canonical.contains("blank="));
+        assertTrue(canonical.contains("empty="));
+        assertTrue(canonical.contains("blank="));
     }
 
     /** 请求体摘要与服务端一致。 */
