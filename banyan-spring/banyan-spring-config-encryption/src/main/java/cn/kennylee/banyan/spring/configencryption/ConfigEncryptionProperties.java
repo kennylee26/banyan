@@ -22,10 +22,17 @@ public class ConfigEncryptionProperties {
     /** 配置前缀。 */
     public static final String PREFIX = "banyan.spring.config-encryption";
 
-    /** 默认密文前缀。 */
-    public static final String DEFAULT_CIPHER_PREFIX = "BE(";
+    /**
+     * 默认密文前缀。配置时只写标识本身（{@code BE}），不带括号——
+     * 完整的信封形态是 {@code BE(算法:负载)}：前缀后跟固定的 {@link #CIPHER_OPEN}，
+     * 结尾是固定的 {@link #CIPHER_SUFFIX}。
+     */
+    public static final String DEFAULT_CIPHER_PREFIX = "BE";
 
-    /** 密文后缀，固定不可配置。 */
+    /** 信封的左括号，固定不可配置。 */
+    public static final String CIPHER_OPEN = "(";
+
+    /** 信封的右括号，固定不可配置。 */
     public static final String CIPHER_SUFFIX = ")";
 
     /** 默认密钥环境变量名。 */

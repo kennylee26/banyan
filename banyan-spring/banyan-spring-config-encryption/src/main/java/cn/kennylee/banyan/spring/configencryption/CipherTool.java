@@ -125,7 +125,8 @@ public final class CipherTool {
                     properties.getPasswordEnv(), properties.getPasswordProperty()));
         }
         ConfigCipher cipher = ConfigDecryptor.builtInCiphers().get(AesGcmConfigCipher.NAME);
-        return properties.getCipherPrefix() + AesGcmConfigCipher.NAME + ':'
+        return properties.getCipherPrefix() + ConfigEncryptionProperties.CIPHER_OPEN
+                + AesGcmConfigCipher.NAME + ':'
                 + cipher.encrypt(plaintext, secret) + ConfigEncryptionProperties.CIPHER_SUFFIX;
     }
 

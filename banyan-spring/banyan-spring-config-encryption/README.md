@@ -30,7 +30,7 @@
 | 配置项 | 默认 | 说明 |
 |---|---|---|
 | `banyan.spring.config-encryption.enabled` | `true` | 总开关；关闭时不包装任何配置源 |
-| `banyan.spring.config-encryption.prefix` | `BE(` | 密文前缀；后缀固定为 `)` |
+| `banyan.spring.config-encryption.prefix` | `BE` | 密文前缀，只写标识本身、不带括号；括号由实现补全 |
 | `banyan.spring.config-encryption.password-property` | `banyan.encrypt.password` | 当前密钥的系统属性名，优先级最高 |
 | `banyan.spring.config-encryption.password-env` | `BANYAN_ENCRYPT_PASSWORD` | 当前密钥的环境变量名，优先级次之 |
 | `banyan.spring.config-encryption.password-file` | （空） | 当前密钥的密钥文件路径，优先级最低 |

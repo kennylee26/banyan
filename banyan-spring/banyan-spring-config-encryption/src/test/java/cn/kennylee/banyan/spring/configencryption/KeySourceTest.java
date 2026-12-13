@@ -140,7 +140,7 @@ class KeySourceTest {
     @Test
     void customEnvironmentVariableNameIsUsed() {
         // given
-        ConfigEncryptionProperties properties = new ConfigEncryptionProperties(true, "BE(",
+        ConfigEncryptionProperties properties = new ConfigEncryptionProperties(true, "BE",
                 "banyan.encrypt.password", "APP_CONFIG_KEY", null,
                 List.of(), false, ConfigEncryptionProperties.DEFAULT_SENSITIVE_KEYS);
 

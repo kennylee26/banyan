@@ -122,6 +122,7 @@ class StrictModeTest {
         ConfigEncryptionProperties properties = strictProperties();
         String ciphertext = new ConfigDecryptor(new AesGcmConfigCipher(), SECRET, List.of())
                 .encrypt("hidden", SECRET, "aes-gcm");
+        // 生成器产出的已是新格式（前缀 BE + 左括号 + 算法:负载 + 右括号）
 
         // when
         StrictMode.verify(environment(Map.of("spring.datasource.password", ciphertext)), properties, SECRET);
@@ -163,7 +164,7 @@ class StrictModeTest {
     @Test
     void customRulesApply() {
         // given
-        ConfigEncryptionProperties properties = new ConfigEncryptionProperties(true, "BE(",
+        ConfigEncryptionProperties properties = new ConfigEncryptionProperties(true, "BE",
                 "banyan.encrypt.password", "BANYAN_ENCRYPT_PASSWORD", null,
                 List.of(), true, List.of("my-own-key"));
 
@@ -199,7 +200,7 @@ class StrictModeTest {
 
     /** 构造一个开启严格模式的配置。 */
     private static ConfigEncryptionProperties strictProperties() {
-        return new ConfigEncryptionProperties(true, "BE(", "banyan.encrypt.password",
+        return new ConfigEncryptionProperties(true, "BE", "banyan.encrypt.password",
                 "BANYAN_ENCRYPT_PASSWORD", null, List.of(), true,
                 ConfigEncryptionProperties.DEFAULT_SENSITIVE_KEYS);
     }

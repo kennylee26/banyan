@@ -107,8 +107,14 @@ class ConfigDecryptor {
             return false;
         }
         String trimmed = value.trim();
-        return trimmed.startsWith(prefix) && trimmed.endsWith(suffix)
-                && trimmed.length() > prefix.length() + suffix.length();
+        if (!trimmed.startsWith(prefix) || !trimmed.endsWith(suffix)) {
+            return false;
+        }
+        // 前缀之后必须是固定的左括号，结尾是固定的右括号，中间非空。
+        int open = prefix.length();
+        int close = trimmed.length() - suffix.length();
+        return close > open + ConfigEncryptionProperties.CIPHER_OPEN.length()
+                && trimmed.startsWith(ConfigEncryptionProperties.CIPHER_OPEN, open);
     }
 
     /**
@@ -120,7 +126,12 @@ class ConfigDecryptor {
      */
     String decrypt(String value) {
         String trimmed = value.trim();
-        String body = trimmed.substring(prefix.length(), trimmed.length() - suffix.length());
+        int open = prefix.length();
+        if (!trimmed.startsWith(ConfigEncryptionProperties.CIPHER_OPEN, open)) {
+            throw invalid();
+        }
+        String body = trimmed.substring(open + ConfigEncryptionProperties.CIPHER_OPEN.length(),
+                trimmed.length() - suffix.length());
         int separator = body.indexOf(ALGORITHM_SEPARATOR);
         if (separator <= 0 || separator == body.length() - 1) {
             throw invalid();
@@ -179,7 +190,8 @@ class ConfigDecryptor {
             throw new IllegalArgumentException(
                     Messages.get(ErrorCode.CONFIG_CIPHER_UNKNOWN_ALGORITHM, algorithm));
         }
-        return prefix + algorithm + ALGORITHM_SEPARATOR + cipher.encrypt(plaintext, secret) + suffix;
+        return prefix + ConfigEncryptionProperties.CIPHER_OPEN + algorithm + ALGORITHM_SEPARATOR
+                + cipher.encrypt(plaintext, secret) + suffix;
     }
 
     /** 构造脱敏的解密失败异常：不含密钥，也不含密文或明文。 */

@@ -47,7 +47,7 @@ class ConfigEncryptionPropertiesReaderTest {
 
         // then
         assertTrue(properties.isEnabled());
-        assertEquals("BE(", properties.getCipherPrefix());
+        assertEquals("BE", properties.getCipherPrefix());
         assertEquals("BANYAN_ENCRYPT_PASSWORD", properties.getPasswordEnv());
         assertNull(properties.getPasswordFile());
         assertTrue(properties.getPreviousPasswordEnvs().isEmpty());
@@ -92,7 +92,7 @@ class ConfigEncryptionPropertiesReaderTest {
 
         // then
         assertEquals(")", ConfigEncryptionProperties.CIPHER_SUFFIX);
-        assertEquals("BE(", properties.getCipherPrefix());
+        assertEquals("BE", properties.getCipherPrefix());
     }
 
     /** 敏感键规则可整体替换。 */
@@ -133,7 +133,7 @@ class ConfigEncryptionPropertiesReaderTest {
         List<String> sensitiveKeys = new java.util.ArrayList<>(List.of("password"));
 
         // when
-        ConfigEncryptionProperties properties = new ConfigEncryptionProperties(true, "BE(",
+        ConfigEncryptionProperties properties = new ConfigEncryptionProperties(true, "BE",
                 "banyan.encrypt.password", "BANYAN_ENCRYPT_PASSWORD", null,
                 previousEnvs, false, sensitiveKeys);
         previousEnvs.add("INJECTED");
@@ -156,7 +156,7 @@ class ConfigEncryptionPropertiesReaderTest {
         ConfigEncryptionProperties properties = ConfigEncryptionPropertiesReader.read(environment);
 
         // then
-        assertEquals("BE(", properties.getCipherPrefix());
+        assertEquals("BE", properties.getCipherPrefix());
         assertEquals("BANYAN_ENCRYPT_PASSWORD", properties.getPasswordEnv());
     }
 }

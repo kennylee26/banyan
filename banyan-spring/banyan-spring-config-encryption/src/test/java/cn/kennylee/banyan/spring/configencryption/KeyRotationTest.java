@@ -126,7 +126,7 @@ class KeyRotationTest {
     @Test
     void previousListHoldsNamesOnly() {
         // given
-        ConfigEncryptionProperties properties = new ConfigEncryptionProperties(true, "BE(",
+        ConfigEncryptionProperties properties = new ConfigEncryptionProperties(true, "BE",
                 "banyan.encrypt.password", "BANYAN_ENCRYPT_PASSWORD", null,
                 List.of("OLD_KEY_1", "OLD_KEY_2"), false,
                 ConfigEncryptionProperties.DEFAULT_SENSITIVE_KEYS);
@@ -145,7 +145,7 @@ class KeyRotationTest {
     @Test
     void missingPreviousSecretIsIgnored() {
         // given
-        ConfigEncryptionProperties properties = new ConfigEncryptionProperties(true, "BE(",
+        ConfigEncryptionProperties properties = new ConfigEncryptionProperties(true, "BE",
                 "banyan.encrypt.password", "BANYAN_ENCRYPT_PASSWORD", null,
                 List.of("MISSING_KEY"), false, ConfigEncryptionProperties.DEFAULT_SENSITIVE_KEYS);
 

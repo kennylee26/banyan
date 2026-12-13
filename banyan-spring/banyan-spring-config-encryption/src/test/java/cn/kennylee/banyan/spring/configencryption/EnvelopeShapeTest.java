@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EnvelopeShapeTest {
 
     /** 默认前缀。 */
-    private static final String PREFIX = "BE(";
+    private static final String PREFIX = "BE";
 
     /** 解密器：只借它的形状判断，不解密。 */
     private final ConfigDecryptor decryptor = new ConfigDecryptor(
@@ -153,7 +153,7 @@ class EnvelopeShapeTest {
     @Test
     void customPrefixIsHonouredEverywhere() {
         // given
-        String customPrefix = "SEC(";
+        String customPrefix = "SEC";
         String value = "SEC(aes-gcm:AAAA)";
         ConfigDecryptor custom = new ConfigDecryptor(ConfigDecryptor.builtInCiphers(), customPrefix,
                 ConfigEncryptionProperties.CIPHER_SUFFIX, "irrelevant-secret", List.of());
