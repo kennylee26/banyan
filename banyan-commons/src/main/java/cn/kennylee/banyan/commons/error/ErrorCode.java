@@ -185,6 +185,48 @@ public enum ErrorCode {
     /** 请求体解密失败。 */
     PAYLOAD_DECRYPT_FAILED("banyan.openapi-sign.decrypt-failed"),
 
+    /** 配置密文的密钥缺失。 */
+    CONFIG_CIPHER_KEY_REQUIRED("banyan.config-encryption.key-required"),
+
+    /** 配置密文解密失败。 */
+    CONFIG_CIPHER_DECRYPT_FAILED("banyan.config-encryption.decrypt-failed"),
+
+    /** 配置密文的算法标识未知。 */
+    CONFIG_CIPHER_UNKNOWN_ALGORITHM("banyan.config-encryption.unknown-algorithm"),
+
+    /** 严格模式下敏感键仍是明文，参数为键名。 */
+    CONFIG_ENCRYPTION_PLAINTEXT_SENSITIVE("banyan.config-encryption.plaintext-sensitive"),
+
+    /** 严格模式开启但密钥未提供，参数为系统属性名、环境变量名、密钥文件提示。 */
+    CONFIG_ENCRYPTION_STRICT_KEY_MISSING("banyan.config-encryption.strict-key-missing"),
+
+    /** 存在密文但密钥未提供，参数为密文前缀、系统属性名、环境变量名、密钥文件提示。 */
+    CONFIG_ENCRYPTION_KEY_MISSING("banyan.config-encryption.key-missing"),
+
+    /** 密钥来源提示里的密钥文件部分，参数为文件路径；未启用密钥文件时传空串。 */
+    CONFIG_ENCRYPTION_KEY_FILE_HINT("banyan.config-encryption.key-file-hint"),
+
+    /** 配置项解密失败，参数为键名、配置源名、原因。 */
+    CONFIG_ENCRYPTION_DECRYPT_FAILED("banyan.config-encryption.property-decrypt-failed"),
+
+    /** 生成器不接受多个命令行参数。 */
+    CONFIG_ENCRYPTION_TOOL_TOO_MANY_ARGS("banyan.config-encryption.tool-too-many-args"),
+
+    /** 生成器收到未知子命令，参数为子命令名、支持的子命令名。 */
+    CONFIG_ENCRYPTION_TOOL_UNKNOWN_SUBCOMMAND("banyan.config-encryption.tool-unknown-subcommand"),
+
+    /** 生成器未取到密钥，参数为环境变量名、系统属性名。 */
+    CONFIG_ENCRYPTION_TOOL_KEY_MISSING("banyan.config-encryption.tool-key-missing"),
+
+    /** 旧密钥环境变量未设置或为空，参数为环境变量名。 */
+    CONFIG_ENCRYPTION_PREVIOUS_KEY_MISSING("banyan.config-encryption.previous-key-missing"),
+
+    /** 密钥文件读取失败，参数为文件路径。 */
+    CONFIG_ENCRYPTION_KEY_FILE_UNREADABLE("banyan.config-encryption.key-file-unreadable"),
+
+    /** 已为配置源装上解密包装，参数为源数量。 */
+    CONFIG_ENCRYPTION_SOURCES_WRAPPED("banyan.config-encryption.sources-wrapped"),
+
     /** OpenAPI 请求验签失败（对外统一文案）。 */
     OPENAPI_SIGN_INVALID("banyan.openapi-sign.invalid"),
 

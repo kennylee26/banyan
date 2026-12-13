@@ -1,0 +1,4 @@
+org.springframework.boot.env.EnvironmentPostProcessor=\
+cn.kennylee.banyan.spring.configencryption.ConfigEncryptionEnvironmentPostProcessor
+org.springframework.context.ApplicationContextInitializer=\
+cn.kennylee.banyan.spring.configencryption.ConfigEncryptionBootstrapInitializer

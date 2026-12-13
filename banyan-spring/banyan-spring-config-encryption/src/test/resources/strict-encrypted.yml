@@ -1,0 +1,3 @@
+spring:
+  datasource:
+    password: BE(aes-gcm:4dQwBjYsZ2ePsX34ds6KeVfQcVPRYbodOouGiDD+x3lyru9au8qcmTvR6mtzP7WDk1Fo+9T2cps=)

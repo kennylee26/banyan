@@ -19,6 +19,7 @@
 | `banyan.mq.*` | `banyan-mq` | [`banyan-mq.yml`](banyan-mq/banyan-mq.yml) | 生产者/消费者、Kafka/RocketMQ 后端、逻辑实例路由 |
 | `banyan.spring.feign.*` | `banyan-spring-feign` | [`banyan-spring-feign.yml`](banyan-spring/banyan-spring-feign/banyan-spring-feign.yml) | Feign header 转发、请求/响应日志 |
 | `banyan.spring.mvc.*` | `banyan-spring-mvc` | [`banyan-spring-mvc.yml`](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) | 异常 advice、可替换错误响应、可选 Jackson 增强 |
+| `banyan.spring.config-encryption.*` | `banyan-spring-config-encryption` | [`banyan-spring-config-encryption.yml`](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) | 配置项加密：密文前缀、密钥来源、旧密钥轮换、严格模式（在 EPP 里手工读取，无 Properties 类） |
 | `banyan.remote.*` | `banyan-remote-feign` | [`banyan-remote-feign.yml`](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) | 客户端注册、服务端 controller 生成、服务名解析 |
 | `banyan.thirdparty.*` | `banyan-thirdparty-spring` | [`banyan-thirdparty-spring.yml`](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) | 第三方 HTTP 防腐层的跨第三方默认值：超时、重试、应用级降级、日志、快照上限 |
 
@@ -111,6 +112,14 @@
 | banyan-spring-mvc | `banyan.spring.mvc.jackson.local-date-format` | `yyyy-MM-dd` | LocalDate 输出 + 反序列化首选格式；不能带时间字段 | `MvcProperties` | [yml](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) |
 | banyan-spring-mvc | `banyan.spring.mvc.jackson.local-date-formats` | `[]` | LocalDate 反序列化的额外候选格式，按顺序尝试 | `MvcProperties` | [yml](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) |
 | banyan-spring-mvc | `banyan.spring.mvc.jackson.time-zone` | （空） | 日期时区；空表示沿用应用默认 | `MvcProperties` | [yml](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) |
+| banyan-spring-config-encryption | `banyan.spring.config-encryption.enabled` | `true` | 总开关；false 时不包装任何配置源，密文原样交给应用 | `ConfigEncryptionPropertiesReader`（EPP 内手工读取） | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
+| banyan-spring-config-encryption | `banyan.spring.config-encryption.prefix` | `BE(` | 密文前缀；后缀固定为 `)`，不可配置 | `ConfigEncryptionProperties.DEFAULT_CIPHER_PREFIX` | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
+| banyan-spring-config-encryption | `banyan.spring.config-encryption.password-property` | `banyan.encrypt.password` | 当前密钥的系统属性名，优先级最高 | `ConfigEncryptionProperties.DEFAULT_PASSWORD_PROPERTY` | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
+| banyan-spring-config-encryption | `banyan.spring.config-encryption.password-env` | `BANYAN_ENCRYPT_PASSWORD` | 当前密钥的环境变量名，优先级次之 | `ConfigEncryptionProperties.DEFAULT_PASSWORD_ENV` | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
+| banyan-spring-config-encryption | `banyan.spring.config-encryption.password-file` | （空） | 当前密钥的密钥文件路径，优先级最低；内容去掉首尾空白 | `ConfigEncryptionPropertiesReader` | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
+| banyan-spring-config-encryption | `banyan.spring.config-encryption.previous-password-envs` | `[]` | 旧密钥的环境变量名列表；只写名字不写密钥值，用于不停机换密钥 | `ConfigEncryptionPropertiesReader` | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
+| banyan-spring-config-encryption | `banyan.spring.config-encryption.strict` | `false` | 严格模式；true 时必须能取到当前密钥，并对敏感键明文打 WARN | `ConfigEncryptionPropertiesReader` | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
+| banyan-spring-config-encryption | `banyan.spring.config-encryption.sensitive-keys` | `[password, secret, token, credential, private-key, access-key, secret-key, api-key]` | 严格模式的敏感键规则，按点分段精确匹配末段；整体替换内置规则 | `ConfigEncryptionProperties.DEFAULT_SENSITIVE_KEYS` | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
 | banyan-remote-feign | `banyan.remote.enabled` | `true` | 总开关；false 时不注册本模块任何 bean | `RemoteFeignProperties` / 条件注解 | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
 | banyan-thirdparty-spring | `banyan.thirdparty.enabled` | true | 总开关；false 时不注册本模块任何 bean | `ThirdPartyProperties` / 条件注解 | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
 | banyan-thirdparty-spring | `banyan.thirdparty.connect-timeout` | 3s | 默认连接超时 | `ThirdPartyProperties` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
@@ -154,6 +163,7 @@
 | `banyan.log.logback.trace-id-key` / `path` / `max-size` / `max-history` / `total-size-cap` | 由 logback XML 模板的 `<springProperty>` 读取，Java 侧无默认值，默认值见 `banyan-log/src/main/resources/banyan/logback/*.xml` |
 | `spring.jackson.*`（`date-format` / `time-zone` / `serialization.*` / `deserialization.*` / `mapper.*` / `parser.*` / `generator.*` / `default-property-inclusion` 等） | Spring Boot 原生配置，非本模块属性；`banyan-spring-mvc.yml` 顶部有注释示例 |
 | `spring.mvc.format.*`（`date` / `time` / `date-time`） | Spring Boot 原生 MVC 入参时间格式，非本模块属性 |
+| `banyan.encrypt.password`（系统属性）与 `BANYAN_ENCRYPT_PASSWORD`（环境变量） | 密钥本身的取值入口，不是 Environment 配置键；名字可由 `banyan.spring.config-encryption.password-property` / `password-env` 改 |
 | `spring.kafka.*` / `rocketmq.*` | 后端原生配置；banyan-mq 直接复用，详见 [`banyan-mq/CONFIGURATION.md`](banyan-mq/CONFIGURATION.md) |
 
 ## 维护约定

@@ -1,0 +1,232 @@
+package cn.kennylee.banyan.spring.configencryption;
+
+import cn.kennylee.banyan.commons.crypto.AesGcmConfigCipher;
+import cn.kennylee.banyan.commons.crypto.ConfigCipher;
+import cn.kennylee.banyan.commons.error.Messages;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * 密文生成器测试：明文从 stdin 读，密钥从环境变量或系统属性读，命令行不传密钥与明文。
+ *
+ * @author kennylee
+ * @since 0.1.0
+ */
+class CipherToolTest {
+
+    /** 测试用密钥。 */
+    private static final String SECRET = "correct-horse-battery-staple-strict-4f8b2c1e";
+
+    /** 测试用算法标识。 */
+    private static final String ALGORITHM = "aes-gcm";
+
+    /** 算法实现。 */
+    private final ConfigCipher cipher = new AesGcmConfigCipher();
+
+    @BeforeEach
+    void fixLocale() {
+        Messages.setLocale(Locale.SIMPLIFIED_CHINESE);
+    }
+
+    @AfterEach
+    void resetLocale() {
+        Messages.setLocale(Locale.getDefault());
+    }
+
+    /** 默认子命令是加密：stdin 的明文被加密后写到 stdout。 */
+    @Test
+    void encryptsPlaintextFromStdin() {
+        // given
+        Result result = run(List.of(), Map.of("BANYAN_ENCRYPT_PASSWORD", SECRET), "my-password");
+
+        // when
+        String ciphertext = result.out().trim();
+
+        // then
+        assertTrue(ciphertext.startsWith("BE(" + ALGORITHM + ":"), "应产出完整信封，实际：" + ciphertext);
+        assertTrue(ciphertext.endsWith(")"));
+        assertEquals("my-password", decryptor(SECRET).decrypt(ciphertext));
+    }
+
+    /** 密钥从系统属性读。 */
+    @Test
+    void readsSecretFromSystemProperty() {
+        // given
+        Result result = run(List.of(),
+                Map.of("banyan.encrypt.password", SECRET), Map.of(), "from-property");
+
+        // when
+        String ciphertext = result.out().trim();
+
+        // then
+        assertEquals("from-property", decryptor(SECRET).decrypt(ciphertext));
+    }
+
+    /** stdin 的尾随换行被去掉。 */
+    @Test
+    void trimsTrailingNewlineFromStdin() {
+        // given
+        Result result = run(List.of(), Map.of("BANYAN_ENCRYPT_PASSWORD", SECRET), "value-with-newline\n");
+
+        // when
+        String ciphertext = result.out().trim();
+
+        // then
+        assertEquals("value-with-newline", decryptor(SECRET).decrypt(ciphertext));
+    }
+
+    /** 缺少密钥时失败，不产出任何密文。 */
+    @Test
+    void failsWithoutSecret() {
+        // when
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> run(List.of(), Map.of(), "my-password"));
+
+        // then
+        assertTrue(error.getMessage().contains("BANYAN_ENCRYPT_PASSWORD"),
+                "错误信息应指明密钥来源，实际：" + error.getMessage());
+    }
+
+    /** 命令行里出现密钥参数时被拒绝。 */
+    @Test
+    void rejectsSecretAsCommandLineArgument() {
+        // when
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> run(List.of("--password", SECRET), Map.of("BANYAN_ENCRYPT_PASSWORD", SECRET), "x"));
+
+        // then
+        assertTrue(error.getMessage().contains("命令行"), "错误信息应说明不接受命令行密钥，实际：" + error.getMessage());
+    }
+
+    /** 命令行里出现明文参数时被拒绝。 */
+    @Test
+    void rejectsPlaintextAsCommandLineArgument() {
+        // when
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> run(List.of("my-secret-plaintext"), Map.of("BANYAN_ENCRYPT_PASSWORD", SECRET), "x"));
+
+        // then
+        assertTrue(error.getMessage().contains("标准输入"),
+                "错误信息应说明明文只从标准输入读，实际：" + error.getMessage());
+    }
+
+    /** 未知子命令被拒绝。 */
+    @Test
+    void rejectsUnknownSubcommand() {
+        // when
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> run(List.of("decrypt"), Map.of("BANYAN_ENCRYPT_PASSWORD", SECRET), "x"));
+
+        // then
+        assertTrue(error.getMessage().contains("decrypt"), "错误信息应点名未知子命令，实际：" + error.getMessage());
+    }
+
+    /** genkey 子命令输出随机密钥，每次不同。 */
+    @Test
+    void genkeyOutputsRandomSecret() {
+        // when
+        String first = run(List.of("genkey"), Map.of(), "").out().trim();
+        String second = run(List.of("genkey"), Map.of(), "").out().trim();
+
+        // then
+        assertFalse(first.isEmpty());
+        assertNotEquals(first, second, "两次生成的密钥应不同");
+        assertTrue(first.length() >= 32, "密钥长度应足够，实际 " + first.length());
+    }
+
+    /** genkey 产出的密钥能用来加密，并能解回。 */
+    @Test
+    void genkeyOutputWorksAsSecret() {
+        // given
+        String generated = run(List.of("genkey"), Map.of(), "").out().trim();
+
+        // when
+        String ciphertext = run(List.of(), Map.of("BANYAN_ENCRYPT_PASSWORD", generated), "round-trip")
+                .out().trim();
+
+        // then
+        assertEquals("round-trip", decryptor(generated).decrypt(ciphertext));
+    }
+
+    /** genkey 不需要密钥，也不读 stdin。 */
+    @Test
+    void genkeyNeedsNoSecret() {
+        // when
+        Result result = run(List.of("genkey"), Map.of(), "");
+
+        // then
+        assertFalse(result.out().trim().isEmpty());
+    }
+
+    /** 生成的密文与运行时解密路径一致：同一条信封能被模块解密器解开。 */
+    @Test
+    void outputIsDecryptableByRuntimePath() {
+        // given
+        String ciphertext = run(List.of(), Map.of("BANYAN_ENCRYPT_PASSWORD", SECRET), "runtime-consistent")
+                .out().trim();
+
+        // when
+        String decrypted = new ConfigDecryptor(cipher, SECRET, List.of()).decrypt(ciphertext);
+
+        // then
+        assertEquals("runtime-consistent", decrypted);
+    }
+
+    /** 输出里不出现密钥。 */
+    @Test
+    void outputOmitsSecret() {
+        // when
+        Result result = run(List.of(), Map.of("BANYAN_ENCRYPT_PASSWORD", SECRET), "my-password");
+
+        // then
+        assertFalse(result.out().contains(SECRET), "输出不应包含密钥");
+        assertFalse(result.err().contains(SECRET), "错误输出不应包含密钥");
+    }
+
+    /** 用默认信封构造解密器。 */
+    private ConfigDecryptor decryptor(String secret) {
+        return new ConfigDecryptor(cipher, secret, List.of());
+    }
+
+    /** 运行一次生成器，返回标准输出与错误输出。 */
+    private static Result run(List<String> args, Map<String, String> environment, String stdin) {
+        return run(args, Map.of(), environment, stdin);
+    }
+
+    /** 运行一次生成器，系统属性与环境变量都由调用方给。 */
+    private static Result run(List<String> args, Map<String, String> systemProperties,
+                              Map<String, String> environment, String stdin) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        InputStream in = new ByteArrayInputStream(stdin.getBytes(StandardCharsets.UTF_8));
+        try (PrintStream outStream = new PrintStream(out, true, StandardCharsets.UTF_8);
+             PrintStream errStream = new PrintStream(err, true, StandardCharsets.UTF_8)) {
+            CipherTool.run(args.toArray(new String[0]), in, outStream, errStream,
+                    systemProperties, environment);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return new Result(out.toString(StandardCharsets.UTF_8), err.toString(StandardCharsets.UTF_8));
+    }
+
+    /** 一次运行的标准输出与错误输出。 */
+    private record Result(String out, String err) {
+    }
+}

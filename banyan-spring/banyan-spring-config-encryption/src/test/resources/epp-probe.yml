@@ -1,0 +1,3 @@
+app:
+  password: BE(aes-gcm:acflOyCN/GKYUsQpBEyBtAyA3Y5SfVgvbGDOFKgXckN0tprZpt8ruRinrTJ0Vj8rM7varudKPls=)
+  plain: plain-value

@@ -37,6 +37,7 @@
 | `banyan-spring` | Spring Boot 应用能力扩展父模块（强依赖 Spring 生态，提供 enabled 开关） |
 | `banyan-spring-feign` | Feign 能力：header 转发、请求/响应日志与自动装配 |
 | `banyan-spring-mvc` | Spring MVC 能力：按优先级分级的异常 advice、可替换错误响应与可选 Jackson 增强 |
+| `banyan-spring-config-encryption` | 配置项加密：配置文件里的密文值在 Environment 装配阶段解密 |
 | `banyan-excel` | 表格读写模块族父模块 |
 | `banyan-excel-exporter` | 零依赖导出契约：批次数据源、行写入器 SPI、导出流程与结果、按列号无表头写出与 `skipRows` |
 | `banyan-excel-exporter-fastexcel` | 基于 FastExcel 的实现：xlsx 模板填充、自动分 sheet、CSV 输出与按列号无表头写出 |
