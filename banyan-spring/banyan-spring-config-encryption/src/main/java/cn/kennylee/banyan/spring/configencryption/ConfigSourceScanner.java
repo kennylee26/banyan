@@ -7,12 +7,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.origin.OriginTrackedValue;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.EnumerablePropertySource;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -41,9 +43,17 @@ final class ConfigSourceScanner {
     /** 已 attach 的配置属性适配源，包装它会破坏绑定链。 */
     private static final String ATTACHED_SOURCE_NAME = "configurationProperties";
 
+    /**
+     * {@code @DynamicPropertySource} 的源名。Spring 的 {@code DynamicValuesPropertySource.getOrCreate}
+     * 用 {@code instanceof} 判断它，不是就抛 {@link IllegalStateException}——包装它会让
+     * 动态属性源直接失败。该源由测试代码写入动态值，不含配置文件密文。
+     */
+    private static final String DYNAMIC_VALUES_SOURCE_NAME = "Dynamic Test Properties";
+
     /** 不包装的源名。 */
     private static final Set<String> SKIPPED_NAMES = Set.of(
             ATTACHED_SOURCE_NAME,
+            DYNAMIC_VALUES_SOURCE_NAME,
             StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
             StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
 
@@ -70,8 +80,8 @@ final class ConfigSourceScanner {
         }
         for (PropertySource<?> source : candidates) {
             // 先收集再替换：replace 会改动 sources，遍历中修改不安全。
-            DecryptingPropertySource wrapper = new DecryptingPropertySource(source, decryptor);
-            sources.replace(source.getName(), wrapper);
+            DecryptingSource wrapper = wrap(source, decryptor);
+            sources.replace(source.getName(), (PropertySource<?>) wrapper);
             wrapper.preDecrypt();
         }
         if (!candidates.isEmpty() && LOG.isDebugEnabled()) {
@@ -92,16 +102,27 @@ final class ConfigSourceScanner {
      */
     static boolean hasCiphertext(ConfigurableEnvironment environment, String prefix) {
         for (PropertySource<?> source : environment.getPropertySources()) {
-            if (!isWrappable(source) || !(source instanceof EnumerablePropertySource<?> enumerable)) {
+            if (!isWrappable(source)) {
                 continue;
             }
-            for (String name : enumerable.getPropertyNames()) {
-                if (looksLikeCiphertext(enumerable.getProperty(name), prefix)) {
+            for (String name : namesOf(source)) {
+                if (looksLikeCiphertext(source.getProperty(name), prefix)) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    /** 源里的全部键名；既不可枚举、底层也不是 Map 时返回空数组。 */
+    private static String[] namesOf(PropertySource<?> source) {
+        if (source instanceof EnumerablePropertySource<?> enumerable) {
+            return enumerable.getPropertyNames();
+        }
+        if (source.getSource() instanceof Map<?, ?> map) {
+            return map.keySet().toArray(new String[0]);
+        }
+        return new String[0];
     }
 
     /** 判断一个值是否形如密文：只看形状、不解析内容，判据统一走 {@link ConfigDecryptor#isCiphertext(String)}。 */
@@ -115,9 +136,27 @@ final class ConfigSourceScanner {
         return ConfigDecryptor.matchesEnvelope(text, prefix, ConfigEncryptionProperties.CIPHER_SUFFIX);
     }
 
+    /**
+     * 按源的类型选包装器变体。
+     *
+     * <p>Map 支撑的源用 {@link DecryptingMapPropertySource}：Spring 生态里有代码按名字取源后
+     * 强转成 {@code MapPropertySource}（任何 {@code @SpringBootTest} 都会走到），
+     * 非 Map 变体不满足那些强转。</p>
+     *
+     * @param source    原配置源
+     * @param decryptor 解密器
+     * @return 包装器
+     */
+    private static DecryptingSource wrap(PropertySource<?> source, ConfigDecryptor decryptor) {
+        if (source instanceof MapPropertySource) {
+            return new DecryptingMapPropertySource(source, decryptor);
+        }
+        return new DecryptingPropertySource(source, decryptor);
+    }
+
     /** 判断一个源是否该被包装。 */
     private static boolean isWrappable(PropertySource<?> source) {
-        if (source instanceof DecryptingPropertySource) {
+        if (source instanceof DecryptingSource) {
             return false;
         }
         if (source instanceof PropertySource.StubPropertySource) {

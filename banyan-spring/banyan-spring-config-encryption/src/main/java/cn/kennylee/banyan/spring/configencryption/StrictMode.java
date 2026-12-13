@@ -105,7 +105,7 @@ final class StrictMode {
 
     /** 取原始值：已包装的源绕过包装器，其余直接读。 */
     private static Object rawValue(PropertySource<?> source, String name) {
-        if (source instanceof DecryptingPropertySource decrypting) {
+        if (source instanceof DecryptingSource decrypting) {
             return decrypting.delegate().getProperty(name);
         }
         return source.getProperty(name);

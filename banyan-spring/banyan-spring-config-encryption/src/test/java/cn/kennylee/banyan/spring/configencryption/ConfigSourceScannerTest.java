@@ -4,6 +4,7 @@ import cn.kennylee.banyan.commons.crypto.AesGcmConfigCipher;
 import cn.kennylee.banyan.commons.crypto.ConfigCipher;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.env.StandardEnvironment;
@@ -50,7 +51,8 @@ class ConfigSourceScannerTest {
 
         // then
         PropertySource<?> wrapped = environment.getPropertySources().get("app-source");
-        assertInstanceOf(DecryptingPropertySource.class, wrapped);
+        assertInstanceOf(DecryptingSource.class, wrapped);
+        assertInstanceOf(EnumerablePropertySource.class, wrapped, "必须可枚举，否则宽松绑定失效");
         assertEquals("app-source", wrapped.getName());
     }
 
@@ -187,7 +189,7 @@ class ConfigSourceScannerTest {
 
         // then
         PropertySource<?> wrapped = environment.getPropertySources().get("plain-source");
-        assertInstanceOf(DecryptingPropertySource.class, wrapped);
+        assertInstanceOf(DecryptingSource.class, wrapped);
         assertEquals("demo", environment.getProperty("app.name"));
     }
 

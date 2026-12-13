@@ -1,17 +1,12 @@
 package cn.kennylee.banyan.spring.configencryption;
 
-import cn.kennylee.banyan.commons.error.ErrorCode;
-import cn.kennylee.banyan.commons.error.Messages;
 import org.springframework.boot.origin.Origin;
 import org.springframework.boot.origin.OriginLookup;
-import org.springframework.boot.origin.OriginTrackedValue;
 import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.PropertySource;
 
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
- * 解密包装器：把一个配置源包起来，读取时解密其中的密文值。
+ * 非 Map 支撑的配置源的解密包装器。
  *
  * <p>形态上有三个硬要求，缺一个都会让 Spring 的绑定静默退化：</p>
  * <ol>
@@ -21,6 +16,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>必须实现 {@link OriginLookup} 并委托——否则丢失配置文件行号等来源信息。</li>
  * </ol>
  *
+ * <p>Map 支撑的源由 {@link DecryptingMapPropertySource} 处理：Spring 生态里有代码按名字取源后
+ * 强转成 {@code MapPropertySource}，本变体不满足那些强转。</p>
+ *
  * <p>启动时 {@link #preDecrypt()} 把源里所有密文解一遍，结果按密文本身缓存：
  * 密钥错误、密文被篡改、算法标识未知都在启动时暴露，后续读取不再付密钥派生的成本。
  * 缓存不用属性名做 key——底层源的值变了，缓存 key 跟着变，不会返回旧值。</p>
@@ -28,16 +26,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author kennylee
  * @since 0.1.0
  */
-class DecryptingPropertySource extends EnumerablePropertySource<Object> implements OriginLookup<String> {
+class DecryptingPropertySource extends EnumerablePropertySource<Object>
+        implements DecryptingSource, OriginLookup<String> {
 
-    /** 被委托的原配置源。 */
-    private final PropertySource<?> delegate;
-
-    /** 解密器。 */
-    private final ConfigDecryptor decryptor;
-
-    /** 密文 → 明文缓存，按密文本身做 key。 */
-    private final ConcurrentHashMap<String, String> decrypted = new ConcurrentHashMap<>();
+    /** 解密逻辑。 */
+    private final DecryptingValues values;
 
     /**
      * 包装一个配置源。
@@ -47,111 +40,41 @@ class DecryptingPropertySource extends EnumerablePropertySource<Object> implemen
      */
     DecryptingPropertySource(PropertySource<?> delegate, ConfigDecryptor decryptor) {
         super(delegate.getName(), delegate.getSource());
-        this.delegate = delegate;
-        this.decryptor = decryptor;
+        this.values = new DecryptingValues(delegate, decryptor);
     }
 
-    /**
-     * 被委托的原配置源。
-     *
-     * @return 原配置源
-     */
-    PropertySource<?> delegate() {
-        return delegate;
+    @Override
+    public PropertySource<?> delegate() {
+        return values.delegate();
     }
 
-    /**
-     * 预解密源里所有密文，结果填进缓存。
-     *
-     * <p>在启动时调用一次：密钥错误、密文被篡改、算法标识未知都要在这里暴露，
-     * 不能等到某个键被读到才炸。预解密后，后续读取直接命中缓存，不再付密钥派生的成本。</p>
-     *
-     * @throws IllegalArgumentException 任意密文解密失败
-     */
-    void preDecrypt() {
-        if (!(delegate instanceof EnumerablePropertySource<?> enumerable)) {
-            return;
-        }
-        for (String name : enumerable.getPropertyNames()) {
-            Object value = enumerable.getProperty(name);
-            if (value instanceof OriginTrackedValue tracked) {
-                if (tracked.getValue() instanceof String text && decryptor.isCiphertext(text)) {
-                    decryptText(name, text);
-                }
-            } else if (value instanceof String text && decryptor.isCiphertext(text)) {
-                decryptText(name, text);
-            }
-        }
+    @Override
+    public void preDecrypt() {
+        values.preDecrypt();
     }
 
     @Override
     public Object getProperty(String name) {
-        Object value = delegate.getProperty(name);
-        if (value instanceof OriginTrackedValue tracked) {
-            return decryptTracked(name, tracked);
-        }
-        if (value instanceof String text) {
-            return decryptText(name, text);
-        }
-        return value;
+        return values.get(name);
     }
 
     @Override
     public String[] getPropertyNames() {
-        if (delegate instanceof EnumerablePropertySource<?> enumerable) {
-            return enumerable.getPropertyNames();
-        }
-        return new String[0];
+        return values.names();
     }
 
     @Override
     public Origin getOrigin(String name) {
-        if (delegate instanceof OriginLookup<?> originLookup) {
-            @SuppressWarnings("unchecked")
-            OriginLookup<String> typed = (OriginLookup<String>) originLookup;
-            return typed.getOrigin(name);
-        }
-        return null;
+        return values.origin(name);
     }
 
     @Override
     public boolean isImmutable() {
-        if (delegate instanceof OriginLookup<?> originLookup) {
-            return originLookup.isImmutable();
-        }
-        return false;
+        return values.immutable();
     }
 
     @Override
     public String getPrefix() {
-        if (delegate instanceof OriginLookup<?> originLookup) {
-            return originLookup.getPrefix();
-        }
-        return null;
-    }
-
-    /** 解密一个带来源信息的值：保留 {@code OriginTrackedValue} 的外层结构。 */
-    private Object decryptTracked(String name, OriginTrackedValue tracked) {
-        Object inner = tracked.getValue();
-        if (!(inner instanceof String text)) {
-            return tracked;
-        }
-        if (!decryptor.isCiphertext(text)) {
-            return tracked;
-        }
-        return OriginTrackedValue.of(decryptText(name, text), tracked.getOrigin());
-    }
-
-    /** 解密一个字符串值；非密文原样返回。 */
-    private String decryptText(String name, String text) {
-        if (!decryptor.isCiphertext(text)) {
-            return text;
-        }
-        try {
-            return decrypted.computeIfAbsent(text, ciphertext -> decryptor.decrypt(ciphertext));
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(Messages.get(ErrorCode.CONFIG_ENCRYPTION_DECRYPT_FAILED,
-                    name, getName(), e.getMessage()), e);
-        }
+        return values.prefix();
     }
 }
