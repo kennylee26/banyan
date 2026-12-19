@@ -1,0 +1,2 @@
+cn.kennylee.banyan.spring.gateway.autoconfigure.GatewayAutoConfiguration
+cn.kennylee.banyan.spring.gateway.autoconfigure.GatewayMissingClassAutoConfiguration

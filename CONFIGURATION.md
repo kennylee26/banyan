@@ -20,6 +20,7 @@
 | `banyan.spring.feign.*` | `banyan-spring-feign` | [`banyan-spring-feign.yml`](banyan-spring/banyan-spring-feign/banyan-spring-feign.yml) | Feign header 转发、请求/响应日志 |
 | `banyan.spring.mvc.*` | `banyan-spring-mvc` | [`banyan-spring-mvc.yml`](banyan-spring/banyan-spring-mvc/banyan-spring-mvc.yml) | 异常 advice、可替换错误响应、可选 Jackson 增强 |
 | `banyan.spring.config-encryption.*` | `banyan-spring-config-encryption` | [`banyan-spring-config-encryption.yml`](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) | 配置项加密：密文前缀、密钥来源、旧密钥轮换、严格模式（在 EPP 里手工读取，无 Properties 类） |
+| `banyan.spring.gateway.*` | `banyan-spring-gateway` | [`banyan-spring-gateway.yml`](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) | Spring Cloud Gateway 请求/响应日志、跨域、统一异常 |
 | `banyan.remote.*` | `banyan-remote-feign` | [`banyan-remote-feign.yml`](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) | 客户端注册、服务端 controller 生成、服务名解析 |
 | `banyan.thirdparty.*` | `banyan-thirdparty-spring` | [`banyan-thirdparty-spring.yml`](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) | 第三方 HTTP 防腐层的跨第三方默认值：超时、重试、应用级降级、日志、快照上限 |
 
@@ -120,6 +121,23 @@
 | banyan-spring-config-encryption | `banyan.spring.config-encryption.previous-password-envs` | `[]` | 旧密钥的环境变量名列表；只写名字不写密钥值，用于不停机换密钥 | `ConfigEncryptionPropertiesReader` | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
 | banyan-spring-config-encryption | `banyan.spring.config-encryption.strict` | `false` | 严格模式；true 时必须能取到当前密钥，并对敏感键明文打 WARN | `ConfigEncryptionPropertiesReader` | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
 | banyan-spring-config-encryption | `banyan.spring.config-encryption.sensitive-keys` | `[password, secret, token, credential, private-key, access-key, secret-key, api-key]` | 严格模式的敏感键规则，按点分段精确匹配末段；整体替换内置规则 | `ConfigEncryptionProperties.DEFAULT_SENSITIVE_KEYS` | [yml](banyan-spring/banyan-spring-config-encryption/banyan-spring-config-encryption.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.enabled` | `true` | 总开关；false 时不注册任何本模块 bean | `GatewayProperties` / 条件注解 | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.request-log.enabled` | `true` | 请求/响应日志子开关 | `GatewayProperties` / 条件注解 | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.request-log.order` | `-20000` | 日志过滤器在网关过滤器链中的顺序 | `GatewayProperties.RequestLog` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.request-log.slow-threshold` | `20s` | 慢请求 WARN 阈值 | `GatewayProperties.RequestLog` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.request-log.max-request-body-length` | `262144` | 请求体记录上限（字节）；-1 表示不限 | `GatewayProperties.RequestLog` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.request-log.logging.mask-sensitive` | `true` | 是否对敏感 header 脱敏 | `LoggingOptions` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.request-log.logging.masked-headers` | `[Authorization, Cookie, Set-Cookie]` | 需要脱敏的 header | `LoggingOptions` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.request-log.logging.ignored-headers` | `[]` | 完全不打印的 header | `LoggingOptions` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.request-log.logging.max-body-length` | `2048` | body 打印上限 | `LoggingOptions` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.cors.enabled` | `false` | 跨域子开关，默认关闭；与网关内置 globalcors 二选一 | `GatewayProperties` / 条件注解 | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.cors.allowed-origins` | `[]` | 允许的来源；空列表不放行任何来源；allow-credentials=true 时不能含 `*` | `GatewayProperties.Cors` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.cors.allowed-origin-patterns` | `[]` | 允许的来源模式 | `GatewayProperties.Cors` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.cors.allowed-methods` | `[]` | 允许的方法；空列表不限 | `GatewayProperties.Cors` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.cors.allowed-headers` | `[]` | 允许的请求头；空列表不接受自定义请求头 | `GatewayProperties.Cors` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.cors.allow-credentials` | `false` | 是否允许携带凭据 | `GatewayProperties.Cors` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.cors.max-age` | `1800s` | 预检结果缓存时长 | `GatewayProperties.Cors` | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
+| banyan-spring-gateway | `banyan.spring.gateway.error-handler.enabled` | `true` | 统一异常子开关 | `GatewayProperties` / 条件注解 | [yml](banyan-spring/banyan-spring-gateway/banyan-spring-gateway.yml) |
 | banyan-remote-feign | `banyan.remote.enabled` | `true` | 总开关；false 时不注册本模块任何 bean | `RemoteFeignProperties` / 条件注解 | [yml](banyan-remote/banyan-remote-feign/banyan-remote-feign.yml) |
 | banyan-thirdparty-spring | `banyan.thirdparty.enabled` | true | 总开关；false 时不注册本模块任何 bean | `ThirdPartyProperties` / 条件注解 | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |
 | banyan-thirdparty-spring | `banyan.thirdparty.connect-timeout` | 3s | 默认连接超时 | `ThirdPartyProperties` | [yml](banyan-thirdparty/banyan-thirdparty-spring/banyan-thirdparty-spring.yml) |

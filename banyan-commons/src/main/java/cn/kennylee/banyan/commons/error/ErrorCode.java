@@ -331,6 +331,18 @@ public enum ErrorCode {
     /** 布尔值无法解析。 */
     SPRING_MVC_BOOLEAN_PARSE_FAILED("banyan.spring.mvc.boolean-parse-failed"),
 
+    /** 网关内部错误。 */
+    SPRING_GATEWAY_INTERNAL_ERROR("banyan.spring.gateway.internal-error"),
+
+    /** 网关未找到可处理请求的路由。 */
+    SPRING_GATEWAY_ROUTE_NOT_FOUND("banyan.spring.gateway.route-not-found"),
+
+    /** 网关异常处理日志模板，参数为异常类名。 */
+    SPRING_GATEWAY_EXCEPTION_HANDLED("banyan.spring.gateway.exception-handled"),
+
+    /** 网关跨域配置组合非法：允许携带凭据时来源不能为通配值。 */
+    SPRING_GATEWAY_CORS_CREDENTIALS_WILDCARD("banyan.spring.gateway.cors-credentials-wildcard"),
+
     /** 导出失败。 */
     EXPORT_FAILED("banyan.excel.export-failed"),
 

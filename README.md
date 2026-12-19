@@ -38,6 +38,7 @@ An infrastructure toolkit for Spring Boot.
 | `banyan-spring-feign` | Feign capability: header forwarding, request/response logging and auto-configuration |
 | `banyan-spring-mvc` | Spring MVC capability: ordered exception advices, replaceable error response and optional Jackson enhancements |
 | `banyan-spring-config-encryption` | Config encryption: ciphertext values in configuration are decrypted during Environment assembly |
+| `banyan-spring-gateway` | Spring Cloud Gateway capability: traceId-searchable request/response logging, optional CORS and unified error responses |
 | `banyan-excel` | Parent module of the spreadsheet read/write layer |
 | `banyan-excel-exporter` | Zero-dependency export contracts: batch source, row writer SPI, export flow, result, headerless column-letter write and `skipRows` |
 | `banyan-excel-exporter-fastexcel` | FastExcel backend: xlsx templates, automatic sheet splitting, CSV output and headerless column-letter write |

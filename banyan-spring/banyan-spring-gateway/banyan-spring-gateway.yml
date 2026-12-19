@@ -1,0 +1,34 @@
+# banyan-spring-gateway 配置参考
+# 本文件是显式配置参考，不参与构建、不打入 jar；所有值均为框架默认值，可直接拷贝后按需修改。
+# 对应 java config：GatewayProperties / GatewayAutoConfiguration / GatewayMissingClassAutoConfiguration
+#   （banyan-spring/banyan-spring-gateway/src/main/java/cn/kennylee/banyan/spring/gateway/autoconfigure/）
+# request-log.logging.* 继承自 banyan-commons 的 LoggingOptions。
+# traceId 取值规则由 banyan.trace.* 决定，本模块不生成 traceId、不修改 trace 配置。
+# 全仓总表见 ../../CONFIGURATION.md
+banyan:
+  spring:
+    gateway:
+      enabled: true                             # 总开关（GatewayProperties 字段默认 true；@ConditionalOnProperty matchIfMissing=true）
+      request-log:
+        enabled: true                           # 请求/响应日志子开关（GatewayProperties.RequestLog 字段默认 true；@ConditionalOnProperty havingValue="true" matchIfMissing=true）
+        order: -20000                           # 日志过滤器在网关过滤器链中的顺序（GatewayProperties.RequestLog 字段默认 -20000）
+        slow-threshold: 20s                     # 慢请求 WARN 阈值（GatewayProperties.RequestLog 字段默认 20 秒）
+        max-request-body-length: 262144         # 请求体记录上限，单位字节；-1 表示不限（GatewayProperties.RequestLog 字段默认 262144）
+        logging:
+          mask-sensitive: true                  # 是否对敏感 header 脱敏（LoggingOptions 字段默认 true）
+          masked-headers:                       # 需要脱敏的 header（LoggingOptions 字段默认 ["Authorization","Cookie","Set-Cookie"]）
+            - Authorization
+            - Cookie
+            - Set-Cookie
+          ignored-headers: []                   # 完全不打印的 header（LoggingOptions 字段默认空列表）
+          max-body-length: 2048                 # body 打印上限（LoggingOptions.DEFAULT_MAX_BODY_LENGTH=2048 常量）
+      cors:
+        enabled: false                          # 跨域子开关，默认关闭；与网关内置 globalcors 二选一（GatewayProperties.Cors 字段默认 false；@ConditionalOnProperty havingValue="true" 且无 matchIfMissing）
+        allowed-origins: []                     # 允许的来源；空列表不放行任何来源；allow-credentials=true 时不能含 *（GatewayProperties.Cors 字段默认空列表；非法组合启动失败）
+        allowed-origin-patterns: []             # 允许的来源模式（GatewayProperties.Cors 字段默认空列表）
+        allowed-methods: []                     # 允许的方法；空列表不限（GatewayProperties.Cors 字段默认空列表）
+        allowed-headers: []                     # 允许的请求头；空列表不接受自定义请求头（GatewayProperties.Cors 字段默认空列表）
+        allow-credentials: false                # 是否允许携带凭据（GatewayProperties.Cors 字段默认 false）
+        max-age: 1800s                          # 预检结果缓存时长（GatewayProperties.Cors 字段默认 1800 秒）
+      error-handler:
+        enabled: true                           # 统一异常子开关（GatewayProperties.ErrorHandler 字段默认 true；@ConditionalOnProperty havingValue="true" matchIfMissing=true）
