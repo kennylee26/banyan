@@ -28,18 +28,28 @@ import org.springframework.core.task.TaskDecorator;
 public class TraceAutoConfiguration {
 
     /**
-     * Servlet 入向过滤器。
+     * Servlet 入向过滤器；缺 Servlet API 时整块跳过，避免反射加载返回类型失败。
      *
-     * @param properties 配置
-     * @return 过滤器
+     * @author kennylee
+     * @since 0.1.0
      */
-    @Bean
+    @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass(name = "jakarta.servlet.Filter")
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     @ConditionalOnProperty(prefix = "banyan.trace.servlet", name = "enabled", matchIfMissing = true)
-    @ConditionalOnMissingBean
-    public ServletTraceFilter servletTraceFilter(TraceProperties properties) {
-        return new ServletTraceFilter(properties);
+    static class ServletConfiguration {
+
+        /**
+         * Servlet 入向过滤器。
+         *
+         * @param properties 配置
+         * @return 过滤器
+         */
+        @Bean
+        @ConditionalOnMissingBean
+        ServletTraceFilter servletTraceFilter(TraceProperties properties) {
+            return new ServletTraceFilter(properties);
+        }
     }
 
     /**
