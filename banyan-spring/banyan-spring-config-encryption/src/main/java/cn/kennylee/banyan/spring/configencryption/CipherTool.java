@@ -17,12 +17,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 密文生成器：把明文加密成配置里能用的 {@code BE(...)} 形式。
+ * 密文生成器：把明文加密成配置里能用的密文片段 {@code <算法标识>:<负载>}。
  *
- * <p>用法（密钥只从环境变量或系统属性读，明文只从标准输入读）：</p>
+ * <p>输出不带 {@code BE(...)} 前缀外壳，写入配置时按配置前缀包裹成完整信封。</p>
+ *
+ * <p>用法（密钥优先从系统属性/环境变量读，取不到时交互提示；明文从标准输入读）：</p>
  * <pre>
  * BANYAN_ENCRYPT_PASSWORD=... java -cp ... cn.kennylee.banyan.spring.configencryption.CipherTool
- * # 然后在标准输入里输入明文，回车后标准输出得到密文
+ * # 标准输入传入明文，标准输出得到密文片段
  *
  * java -cp ... cn.kennylee.banyan.spring.configencryption.CipherTool genkey
  * # 输出一个随机密钥
@@ -97,37 +99,47 @@ public final class CipherTool {
             throw new IllegalArgumentException(Messages.get(
                     ErrorCode.CONFIG_ENCRYPTION_TOOL_UNKNOWN_SUBCOMMAND, args[0], GENKEY));
         }
-        out.println(encrypt(readStdin(in), systemProperties, environment));
+        ConfigEncryptionProperties properties = ConfigEncryptionProperties.defaults();
+        String secret = KeySource.current(properties, systemProperties, environment, null);
+        BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        if (secret == null) {
+            out.println(Messages.get(ErrorCode.CONFIG_ENCRYPTION_TOOL_KEY_PROMPT));
+            String keyLine = reader.readLine();
+            if (keyLine == null || keyLine.isBlank()) {
+                throw new IllegalArgumentException(Messages.get(
+                        ErrorCode.CONFIG_ENCRYPTION_TOOL_KEY_MISSING,
+                        properties.getPasswordEnv(), properties.getPasswordProperty()));
+            }
+            secret = keyLine.trim();
+            out.println(Messages.get(ErrorCode.CONFIG_ENCRYPTION_TOOL_PLAINTEXT_PROMPT));
+            String plaintext = reader.readLine();
+            if (plaintext == null) {
+                throw new IllegalArgumentException(
+                        Messages.get(ErrorCode.CONFIG_ENCRYPTION_TOOL_PLAINTEXT_MISSING));
+            }
+            out.println(encryptFragment(plaintext.trim(), secret));
+            return;
+        }
+        out.println(encryptFragment(readAll(reader), secret));
     }
 
-    /** 读标准输入的整段内容，去掉首尾空白。 */
-    private static String readStdin(InputStream in) throws IOException {
+    /** 读取传入 reader 的剩余整段内容，去掉首尾空白。 */
+    private static String readAll(BufferedReader reader) throws IOException {
         StringBuilder content = new StringBuilder();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (content.length() > 0) {
-                    content.append('\n');
-                }
-                content.append(line);
+        String line;
+        while ((line = reader.readLine()) != null) {
+            if (content.length() > 0) {
+                content.append('\n');
             }
+            content.append(line);
         }
         return content.toString().trim();
     }
 
-    /** 用系统属性或环境变量里的密钥加密明文。 */
-    private static String encrypt(String plaintext, Map<String, String> systemProperties,
-                                  Map<String, String> environment) {
-        ConfigEncryptionProperties properties = ConfigEncryptionProperties.defaults();
-        String secret = KeySource.current(properties, systemProperties, environment, null);
-        if (secret == null) {
-            throw new IllegalArgumentException(Messages.get(ErrorCode.CONFIG_ENCRYPTION_TOOL_KEY_MISSING,
-                    properties.getPasswordEnv(), properties.getPasswordProperty()));
-        }
+    /** 用给定密钥加密明文，返回不带前缀外壳的密文片段。 */
+    private static String encryptFragment(String plaintext, String secret) {
         ConfigCipher cipher = ConfigDecryptor.builtInCiphers().get(AesGcmConfigCipher.NAME);
-        return properties.getCipherPrefix() + ConfigEncryptionProperties.CIPHER_OPEN
-                + AesGcmConfigCipher.NAME + ':'
-                + cipher.encrypt(plaintext, secret) + ConfigEncryptionProperties.CIPHER_SUFFIX;
+        return AesGcmConfigCipher.NAME + ':' + cipher.encrypt(plaintext, secret);
     }
 
     /** 生成一个随机密钥。 */

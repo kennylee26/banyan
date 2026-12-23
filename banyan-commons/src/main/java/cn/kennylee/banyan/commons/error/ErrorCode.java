@@ -218,6 +218,15 @@ public enum ErrorCode {
     /** 生成器未取到密钥，参数为环境变量名、系统属性名。 */
     CONFIG_ENCRYPTION_TOOL_KEY_MISSING("banyan.config-encryption.tool-key-missing"),
 
+    /** 生成器交互模式提示输入密钥。 */
+    CONFIG_ENCRYPTION_TOOL_KEY_PROMPT("banyan.config-encryption.tool-key-prompt"),
+
+    /** 生成器交互模式提示输入明文。 */
+    CONFIG_ENCRYPTION_TOOL_PLAINTEXT_PROMPT("banyan.config-encryption.tool-plaintext-prompt"),
+
+    /** 生成器交互模式未输入明文。 */
+    CONFIG_ENCRYPTION_TOOL_PLAINTEXT_MISSING("banyan.config-encryption.tool-plaintext-missing"),
+
     /** 旧密钥环境变量未设置或为空，参数为环境变量名。 */
     CONFIG_ENCRYPTION_PREVIOUS_KEY_MISSING("banyan.config-encryption.previous-key-missing"),
 

@@ -2,6 +2,7 @@ package cn.kennylee.banyan.spring.configencryption;
 
 import cn.kennylee.banyan.commons.crypto.AesGcmConfigCipher;
 import cn.kennylee.banyan.commons.crypto.ConfigCipher;
+import cn.kennylee.banyan.commons.error.ErrorCode;
 import cn.kennylee.banyan.commons.error.Messages;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 密文生成器测试：明文从 stdin 读，密钥从环境变量或系统属性读，命令行不传密钥与明文。
+ * 密文生成器测试：明文从 stdin 读，密钥优先从环境变量或系统属性读，取不到时交互提示；命令行不传密钥与明文。
+ *
+ * <p>输出为不带前缀外壳的 {@code aes-gcm:<负载>}，写配置时按前缀包裹成完整信封。</p>
  *
  * @author kennylee
  * @since 0.1.0
@@ -60,9 +63,8 @@ class CipherToolTest {
         String ciphertext = result.out().trim();
 
         // then
-        assertTrue(ciphertext.startsWith("BE(" + ALGORITHM + ":"), "应产出完整信封，实际：" + ciphertext);
-        assertTrue(ciphertext.endsWith(")"));
-        assertEquals("my-password", decryptor(SECRET).decrypt(ciphertext));
+        assertFragment(ciphertext);
+        assertEquals("my-password", decryptor(SECRET).decrypt(withEnvelope(ciphertext)));
     }
 
     /** 密钥从系统属性读。 */
@@ -76,7 +78,7 @@ class CipherToolTest {
         String ciphertext = result.out().trim();
 
         // then
-        assertEquals("from-property", decryptor(SECRET).decrypt(ciphertext));
+        assertEquals("from-property", decryptor(SECRET).decrypt(withEnvelope(ciphertext)));
     }
 
     /** stdin 的尾随换行被去掉。 */
@@ -89,19 +91,59 @@ class CipherToolTest {
         String ciphertext = result.out().trim();
 
         // then
-        assertEquals("value-with-newline", decryptor(SECRET).decrypt(ciphertext));
+        assertEquals("value-with-newline", decryptor(SECRET).decrypt(withEnvelope(ciphertext)));
     }
 
-    /** 缺少密钥时失败，不产出任何密文。 */
+    /** 缺少密钥且没有输入时失败，不产出任何密文。 */
     @Test
     void failsWithoutSecret() {
         // when
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> run(List.of(), Map.of(), "my-password"));
+                () -> run(List.of(), Map.of(), ""));
 
         // then
-        assertTrue(error.getMessage().contains("BANYAN_ENCRYPT_PASSWORD"),
-                "错误信息应指明密钥来源，实际：" + error.getMessage());
+        assertEquals(keyMissingMessage(), error.getMessage());
+    }
+
+    /** 未配置密钥时交互提问密钥与明文，输出不带前缀外壳的密文片段。 */
+    @Test
+    void promptsForSecretAndPlaintextWhenNoSecret() {
+        // given
+        Result result = run(List.of(), Map.of(), SECRET + "\ninteractive-value\n");
+
+        // when
+        List<String> lines = result.out().lines().toList();
+
+        // then
+        assertEquals(3, lines.size(), "输出应为两行提示与一行密文，实际：" + result.out());
+        assertEquals(Messages.get(ErrorCode.CONFIG_ENCRYPTION_TOOL_KEY_PROMPT), lines.get(0));
+        assertEquals(Messages.get(ErrorCode.CONFIG_ENCRYPTION_TOOL_PLAINTEXT_PROMPT), lines.get(1));
+        assertFalse(result.out().contains(SECRET), "输出不应包含密钥");
+        String ciphertext = lines.get(2);
+        assertFragment(ciphertext);
+        assertEquals("interactive-value", decryptor(SECRET).decrypt(withEnvelope(ciphertext)));
+    }
+
+    /** 交互模式下密钥为空行：失败并提示密钥来源。 */
+    @Test
+    void failsWhenBlankSecretInPrompt() {
+        // when
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> run(List.of(), Map.of(), "\ninteractive-value\n"));
+
+        // then
+        assertEquals(keyMissingMessage(), error.getMessage());
+    }
+
+    /** 交互模式下只输入密钥后 EOF：失败并提示未输入明文。 */
+    @Test
+    void failsWhenPlaintextMissingInPrompt() {
+        // when
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> run(List.of(), Map.of(), SECRET + "\n"));
+
+        // then
+        assertEquals(Messages.get(ErrorCode.CONFIG_ENCRYPTION_TOOL_PLAINTEXT_MISSING), error.getMessage());
     }
 
     /** 命令行里出现密钥参数时被拒绝。 */
@@ -162,7 +204,7 @@ class CipherToolTest {
                 .out().trim();
 
         // then
-        assertEquals("round-trip", decryptor(generated).decrypt(ciphertext));
+        assertEquals("round-trip", decryptor(generated).decrypt(withEnvelope(ciphertext)));
     }
 
     /** genkey 不需要密钥，也不读 stdin。 */
@@ -183,7 +225,7 @@ class CipherToolTest {
                 .out().trim();
 
         // when
-        String decrypted = new ConfigDecryptor(cipher, SECRET, List.of()).decrypt(ciphertext);
+        String decrypted = new ConfigDecryptor(cipher, SECRET, List.of()).decrypt(withEnvelope(ciphertext));
 
         // then
         assertEquals("runtime-consistent", decrypted);
@@ -203,6 +245,26 @@ class CipherToolTest {
     /** 用默认信封构造解密器。 */
     private ConfigDecryptor decryptor(String secret) {
         return new ConfigDecryptor(cipher, secret, List.of());
+    }
+
+    /** 把生成器输出的密文片段包成完整信封。 */
+    private static String withEnvelope(String fragment) {
+        ConfigEncryptionProperties defaults = ConfigEncryptionProperties.defaults();
+        return defaults.getCipherPrefix() + ConfigEncryptionProperties.CIPHER_OPEN
+                + fragment + ConfigEncryptionProperties.CIPHER_SUFFIX;
+    }
+
+    /** 断言输出是不带前缀外壳的密文片段。 */
+    private static void assertFragment(String ciphertext) {
+        assertTrue(ciphertext.startsWith(ALGORITHM + ":"), "应产出密文片段，实际：" + ciphertext);
+        assertFalse(ciphertext.contains("BE("), "输出不应带 BE 前缀，实际：" + ciphertext);
+    }
+
+    /** 密钥缺失时的完整错误文案。 */
+    private static String keyMissingMessage() {
+        return Messages.get(ErrorCode.CONFIG_ENCRYPTION_TOOL_KEY_MISSING,
+                ConfigEncryptionProperties.DEFAULT_PASSWORD_ENV,
+                ConfigEncryptionProperties.DEFAULT_PASSWORD_PROPERTY);
     }
 
     /** 运行一次生成器，返回标准输出与错误输出。 */
